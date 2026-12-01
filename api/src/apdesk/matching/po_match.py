@@ -71,9 +71,19 @@ def _diff(
 
 
 def match(
-    inv: Invoice, pos: dict[str, list[PoLine]], price_tol_pct: Decimal, qty_tol: Decimal
+    inv: Invoice,
+    pos: dict[str, list[PoLine]],
+    price_tol_pct: Decimal,
+    qty_tol: Decimal,
+    already_invoiced: dict[str, Decimal] | None = None,
 ) -> list[LineDiff]:
-    """Line-level diff against the referenced PO. No PO reference (BT-13) -> matching is skipped."""
+    """Line-level diff against the referenced PO. No PO reference (BT-13) -> matching is skipped.
+
+    `already_invoiced` is the PO ledger: quantity per item billed on this PO by earlier invoices. The
+    quantity check compares earlier + this invoice with the ordered quantity, so two invoices that each
+    bill the full PO cannot both pass.
+    """
+    prior = already_invoiced or {}
     if not inv.po_reference:
         return []
     po_ref = inv.po_reference
@@ -170,10 +180,13 @@ def match(
             item = candidates[0].item_id
             invoiced_qty[item] = invoiced_qty.get(item, Decimal(0)) + ln.quantity
             last_line[item] = line_id
-    # Quantity per item, summed over all invoice lines and all PO lines of that item.
+    # Quantity per item: earlier invoices on this PO + all lines of this invoice vs all PO lines of the item.
     for item, qty in invoiced_qty.items():
         ordered = sum((p.quantity for p in by_item[item]), Decimal(0))
-        if abs(qty - ordered) > qty_tol:
+        before = prior.get(item, Decimal(0))
+        total = before + qty
+        if abs(total - ordered) > qty_tol:
+            note = f"{qty_tol_s}; davon früher berechnet {before}" if before else qty_tol_s
             diffs.append(
                 _diff(
                     last_line[item],
@@ -181,10 +194,10 @@ def match(
                     po_ref,
                     by_item[item][0].line_no,
                     "quantity",
-                    qty_tol_s,
+                    note,
                     ordered=ordered,
-                    invoiced=qty,
-                    deviation_pct=_pct(ordered, qty),
+                    invoiced=total,
+                    deviation_pct=_pct(ordered, total),
                 )
             )
     return diffs

@@ -108,6 +108,7 @@ class LineDiff(BaseModel):
         "unit",
         "currency",
         "unknown_supplier",  # seller not in the supplier master data
+        "duplicate",  # same supplier, invoice number (BT-1) and gross amount as an earlier invoice
     ]
     ordered: Decimal | None
     invoiced: Decimal | None

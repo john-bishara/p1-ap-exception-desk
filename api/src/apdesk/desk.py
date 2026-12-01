@@ -9,6 +9,7 @@ import re
 import secrets
 import time
 from dataclasses import dataclass
+from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
@@ -26,6 +27,7 @@ from apdesk.validation.rules import validate
 
 BATCHES = {"demo": "", "heldout": "heldout"}
 ID_RE = re.compile(r"^[A-Za-z0-9_.-]{1,80}$")
+UNSAFE_ID_CHARS = re.compile(r"[^A-Za-z0-9_.-]+")
 
 
 class NotFound(LookupError):
@@ -96,52 +98,153 @@ class Desk:
             lab: sum(1 for r in results if r["label"] == lab) for lab in labels
         }
         self.store.audit("ingest", None, batch, Store.dumps({**counts, "file_errors": len(errors)}))
+        # Kept for the UI: these files have no invoice row, so they would otherwise be invisible.
+        self.store.execute("DELETE FROM file_errors WHERE batch = ?", (batch,))
+        for e in errors:
+            self.store.execute(
+                "INSERT INTO file_errors (batch, file, error, ts) VALUES (?,?,?,?)",
+                (batch, e["file"], e["error"], time.time()),
+            )
         return {"batch": batch, "counts": counts, "invoices": results, "file_errors": errors}
+
+    def file_errors(self) -> list[dict[str, Any]]:
+        return self.store.all("SELECT batch, file, error, ts FROM file_errors ORDER BY batch, file")
 
     def _ingest_one(
         self, f: Path, batch: str, pos: dict[str, list[PoLine]], suppliers: list[Supplier]
     ) -> dict[str, Any]:
         inv = parse_invoice(f)
-        iid = inv.invoice_id or f.stem
-        if not valid_id(iid):
-            raise ValueError("invoice number not usable as an id (A-Z, 0-9, . _ -)")
+        number = inv.invoice_id or f.stem  # BT-1 is data; the row key below is a surrogate
         failures = validate(inv)
         sup = self._supplier_for(inv, suppliers, pos)
+        supplier_key = sup.supplier_id if sup else "*"
+        iid = self._key_for(number, inv, f.name, supplier_key)
+        old = self.store.one("SELECT rowid AS seq, invoice_json FROM invoices WHERE invoice_id = ?", (iid,))
+        before_seq = old["seq"] if old else None  # "earlier" = rows first ingested before this one
+        gross = str(inv.tax_inclusive) if inv.tax_inclusive is not None else None
         diffs: list[LineDiff] = []
         if not failures:
-            diffs = match(inv, pos, self.s.price_tolerance_pct, self.s.qty_tolerance)
+            prior = self._po_ledger(inv.po_reference, iid, before_seq)
+            diffs = match(inv, pos, self.s.price_tolerance_pct, self.s.qty_tolerance, prior)
             diffs += self._identity_checks(inv, sup, pos)
+            diffs += self._duplicate_check(iid, number, supplier_key, inv, gross, before_seq)
         label = classify(failures, diffs)
         new_json = inv.model_dump_json()
-        old = self.store.one("SELECT invoice_json FROM invoices WHERE invoice_id = ?", (iid,))
         if old and old["invoice_json"] != new_json:
             self._retire_exception(iid)
         self.store.execute(
-            "INSERT INTO invoices (invoice_id, batch, label, supplier_id, invoice_json, failures_json, diffs_json)"
-            " VALUES (?,?,?,?,?,?,?) ON CONFLICT(invoice_id) DO UPDATE SET batch=excluded.batch,"
+            "INSERT INTO invoices (invoice_id, batch, label, supplier_id, invoice_json, failures_json,"
+            " diffs_json, invoice_number, po_reference, gross)"
+            " VALUES (?,?,?,?,?,?,?,?,?,?) ON CONFLICT(invoice_id) DO UPDATE SET batch=excluded.batch,"
             " label=excluded.label, supplier_id=excluded.supplier_id,"
             " released=CASE WHEN invoices.invoice_json = excluded.invoice_json THEN invoices.released ELSE 0 END,"
             " invoice_json=excluded.invoice_json,"
-            " failures_json=excluded.failures_json, diffs_json=excluded.diffs_json",
+            " failures_json=excluded.failures_json, diffs_json=excluded.diffs_json,"
+            " invoice_number=excluded.invoice_number, po_reference=excluded.po_reference, gross=excluded.gross",
             (
                 iid,
                 batch,
                 label,
-                sup.supplier_id if sup else "*",
+                supplier_key,
                 new_json,
                 Store.dumps([x.model_dump() for x in failures]),
                 Store.dumps([x.model_dump() for x in diffs]),
+                number,
+                inv.po_reference,
+                gross,
             ),
         )
         if label != "clean":
             self._explain(iid, inv, failures, diffs, sup, suppliers)
         return {
             "invoice_id": iid,
+            "invoice_number": number,
             "label": label,
             "syntax": inv.syntax,
             "failures": [x.model_dump(mode="json") for x in failures],
             "diffs": [x.model_dump(mode="json") for x in diffs],
         }
+
+    def _key_for(self, number: str, inv: Invoice, source_file: str, supplier_key: str) -> str:
+        """Surrogate row key. BT-1 itself when it is URL/file safe and not taken by another document.
+
+        Numbers like "RE/2026/1101" or "2026 0815" become a safe slug plus a short hash. A second document
+        with the same number (another file, or another supplier) gets its own row, so the duplicate
+        check can see both. The same file always maps to the same key (idempotent re-ingest).
+        """
+        ident = supplier_key if supplier_key != "*" else (inv.seller.vat_id or inv.seller.name or "?")
+        suffix = hashlib.sha256(f"{ident}|{number}|{source_file}".encode()).hexdigest()[:8]
+        base = UNSAFE_ID_CHARS.sub("-", number).strip("-.")[:50] or "INV"
+        if base != number:
+            return f"{base}-{suffix}"
+        row = self.store.one("SELECT invoice_json FROM invoices WHERE invoice_id = ?", (base,))
+        if row is None or json.loads(row["invoice_json"]).get("source_file") == source_file:
+            return base
+        return f"{base}-{suffix}"
+
+    def _earlier_rows(
+        self, column: str, value: str, key: str, before_seq: int | None
+    ) -> list[dict[str, Any]]:
+        assert column in ("po_reference", "invoice_number")
+        rows = self.store.all(
+            f"SELECT rowid AS seq, * FROM invoices WHERE {column} = ? AND invoice_id <> ?",  # noqa: S608
+            (value, key),
+        )
+        return [r for r in rows if before_seq is None or r["seq"] < before_seq]
+
+    def _po_ledger(self, po_ref: str | None, key: str, before_seq: int | None) -> dict[str, Decimal]:
+        """Quantity per item already billed on this PO by earlier invoices (the PO ledger).
+
+        Counted: earlier commercial invoices (380) that passed validation and are not flagged as duplicates.
+        """
+        if not po_ref:
+            return {}
+        out: dict[str, Decimal] = {}
+        for r in self._earlier_rows("po_reference", po_ref, key, before_seq):
+            if r["label"] == "validation_error":
+                continue
+            if any(d["kind"] == "duplicate" for d in json.loads(r["diffs_json"])):
+                continue
+            other = Invoice.model_validate_json(r["invoice_json"])
+            if other.type_code not in (None, "380"):
+                continue
+            for ln in other.lines:
+                if ln.item_id and ln.quantity is not None:
+                    out[ln.item_id] = out.get(ln.item_id, Decimal(0)) + ln.quantity
+        return out
+
+    def _duplicate_check(
+        self,
+        key: str,
+        number: str,
+        supplier_key: str,
+        inv: Invoice,
+        gross: str | None,
+        before_seq: int | None,
+    ) -> list[LineDiff]:
+        """Same supplier, same invoice number (BT-1) and same gross amount (BT-112) as an earlier document."""
+        for r in self._earlier_rows("invoice_number", number, key, before_seq):
+            if r["supplier_id"] != supplier_key or r["gross"] != gross:
+                continue
+            if supplier_key == "*":  # unknown supplier: compare the seller as written on the invoice
+                seller = json.loads(r["invoice_json"])["seller"]
+                if (seller.get("vat_id"), seller.get("name")) != (inv.seller.vat_id, inv.seller.name):
+                    continue
+            return [
+                LineDiff(
+                    line_id="-",
+                    item_id=None,
+                    po_number=inv.po_reference or "-",
+                    po_line_no=None,
+                    kind="duplicate",
+                    ordered=None,
+                    invoiced=inv.tax_inclusive,
+                    deviation_pct=None,
+                    tolerance="Mögliche Doppelrechnung: gleiche Nummer, gleicher Lieferant und Betrag "
+                    f"wie {r['invoice_id']}",
+                )
+            ]
+        return []
 
     def _identity_checks(
         self, inv: Invoice, sup: Supplier | None, pos: dict[str, list[PoLine]]
@@ -334,6 +437,7 @@ class Desk:
         exportable = r["label"] == "clean" or bool(r["released"])
         return {
             "invoice_id": r["invoice_id"],
+            "invoice_number": r.get("invoice_number") or inv["invoice_id"],
             "batch": r["batch"],
             "label": r["label"],
             "supplier_id": r["supplier_id"],

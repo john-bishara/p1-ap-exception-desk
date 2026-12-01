@@ -128,6 +128,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     def ingest(body: IngestBody) -> dict[str, Any]:
         return desk().ingest(body.batch)
 
+    @app.get("/api/file-errors")
+    def file_errors() -> list[dict[str, Any]]:
+        """Files from the last ingest of each batch that could not be processed (they have no invoice row)."""
+        return desk().file_errors()
+
     @app.get("/api/invoices")
     def invoices() -> list[dict[str, Any]]:
         return desk().invoices()

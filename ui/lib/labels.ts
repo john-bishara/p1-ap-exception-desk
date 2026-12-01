@@ -1,6 +1,6 @@
 // Display text for backend diff kinds. A Record keyed by the kind union makes `tsc` fail when the
 // backend adds a kind the UI does not know yet.
-import type { LineDiff } from "./api.ts";
+import type { FileError, LineDiff } from "./api.ts";
 
 export const DIFF_KIND_TEXT: Record<LineDiff["kind"], string> = {
   price: "Unit price",
@@ -12,8 +12,16 @@ export const DIFF_KIND_TEXT: Record<LineDiff["kind"], string> = {
   unit: "Unit differs from the order",
   currency: "Currency differs from the order",
   unknown_supplier: "Supplier not in master data",
+  duplicate: "Possible duplicate invoice",
 };
 
 export function diffKindText(kind: LineDiff["kind"]): string {
   return DIFF_KIND_TEXT[kind] ?? kind;
+}
+
+// Files that could not be processed have no invoice row; the UI must still say so.
+export function fileErrorSummary(errors: FileError[]): string {
+  if (errors.length === 0) return "";
+  const n = errors.length;
+  return `${n} ${n === 1 ? "file" : "files"} could not be processed and ${n === 1 ? "is" : "are"} not in the queue.`;
 }

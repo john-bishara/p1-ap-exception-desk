@@ -6,7 +6,7 @@ export type LineDiff = {
   line_id: string;
   item_id: string | null;
   po_number: string;
-  kind: "price" | "quantity" | "unmatched_line" | "line_amount" | "supplier" | "iban" | "unit" | "currency" | "unknown_supplier";
+  kind: "price" | "quantity" | "unmatched_line" | "line_amount" | "supplier" | "iban" | "unit" | "currency" | "unknown_supplier" | "duplicate";
   ordered: string | null;
   invoiced: string | null;
   deviation_pct: string | null;
@@ -14,7 +14,9 @@ export type LineDiff = {
 };
 export type InvoiceLine = { line_id: string; description: string; quantity: string; unit_price: string; net_amount: string };
 export type Invoice = {
-  invoice_id: string;
+  invoice_id: string; // surrogate key used in URLs
+  invoice_number: string; // BT-1 as printed on the invoice
+
   label: Label;
   syntax: "ubl" | "cii" | "pdf";
   seller_name: string;
@@ -39,6 +41,7 @@ export type DeskException = {
   ai_source: string;
   draft: Draft | null;
 };
+export type FileError = { batch: string; file: string; error: string };
 export type OutboxItem = { draft_id: string; file: string; recipient: string | null; subject: string; sent: boolean };
 export type Action = "approve_draft" | "reject_draft" | "release_invoice" | "export_extf";
 
@@ -67,7 +70,8 @@ const withApproval = (token: string): RequestInit => ({
 
 export const api = {
   health: () => call<{ status: string; mode: "offline" | "live" }>("/api/health"),
-  ingest: () => call<{ counts: Record<string, number> }>("/api/invoices/ingest", json("POST", { batch: "demo" })),
+  fileErrors: () => call<FileError[]>("/api/file-errors"),
+  ingest: () => call<{ counts: Record<string, number>; file_errors: FileError[] }>("/api/invoices/ingest", json("POST", { batch: "demo" })),
   invoices: () => call<Invoice[]>("/api/invoices"),
   exception: (id: string) => call<DeskException>(`/api/exceptions/${encodeURIComponent(id)}`),
   outbox: () => call<OutboxItem[]>("/api/outbox"),

@@ -27,6 +27,9 @@ CREATE TABLE IF NOT EXISTS tokens (
   token_hash TEXT PRIMARY KEY, action TEXT NOT NULL, target_id TEXT NOT NULL,
   expires_at REAL NOT NULL, used INTEGER NOT NULL DEFAULT 0, fingerprint TEXT NOT NULL DEFAULT ''
 );
+CREATE TABLE IF NOT EXISTS file_errors (
+  batch TEXT NOT NULL, file TEXT NOT NULL, error TEXT NOT NULL, ts REAL NOT NULL
+);
 CREATE TABLE IF NOT EXISTS audit (
   id INTEGER PRIMARY KEY AUTOINCREMENT, ts REAL NOT NULL, event TEXT NOT NULL, action TEXT,
   target_id TEXT, detail TEXT
@@ -49,6 +52,15 @@ class Store:
         if "retired" not in cols:  # databases created before exceptions could be retired on re-ingest
             self.db.execute("ALTER TABLE exceptions ADD COLUMN retired INTEGER NOT NULL DEFAULT 0")
             self.db.commit()
+        self._add_columns("invoices", {"invoice_number": "TEXT", "po_reference": "TEXT", "gross": "TEXT"})
+
+    def _add_columns(self, table: str, columns: dict[str, str]) -> None:
+        """Forward-only migration for databases created by an earlier build (e.g. a kept Docker volume)."""
+        cols = {r["name"] for r in self.db.execute(f"PRAGMA table_info({table})").fetchall()}
+        for name, decl in columns.items():
+            if name not in cols:
+                self.db.execute(f"ALTER TABLE {table} ADD COLUMN {name} {decl}")
+        self.db.commit()
 
     def execute(self, sql: str, params: tuple[Any, ...] = ()) -> sqlite3.Cursor:
         with self._lock:

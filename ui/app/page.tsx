@@ -1,8 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { api, type DeskException, type Draft, type Invoice, type Label, type LineDiff, type OutboxItem } from "@/lib/api";
-import { diffKindText } from "@/lib/labels";
+import { api, type DeskException, type Draft, type FileError, type Invoice, type Label, type LineDiff, type OutboxItem } from "@/lib/api";
+import { diffKindText, fileErrorSummary } from "@/lib/labels";
 import { ROI_DEFAULTS, formatEur, monthlySaving, type RoiInputs } from "@/lib/roi";
 
 const EXPORT_MONTH = "2026-11";
@@ -64,15 +64,17 @@ export default function Desk() {
   const [exc, setExc] = useState<DeskException | null>(null);
   const [draftBody, setDraftBody] = useState("");
   const [outbox, setOutbox] = useState<OutboxItem[]>([]);
+  const [fileErrors, setFileErrors] = useState<FileError[]>([]);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string>("");
   const [automationToken, setAutomationToken] = useState<string | null>(null);
   const [exported, setExported] = useState<{ filename: string; text: string; lines: number } | null>(null);
 
   const refresh = useCallback(async () => {
-    const [inv, out] = await Promise.all([api.invoices(), api.outbox()]);
+    const [inv, out, errs] = await Promise.all([api.invoices(), api.outbox(), api.fileErrors()]);
     setInvoices(inv);
     setOutbox(out);
+    setFileErrors(errs);
   }, []);
 
   useEffect(() => {
@@ -129,7 +131,8 @@ export default function Desk() {
     run(async () => {
       const r = await api.ingest();
       await refresh();
-      return `Loaded ${r.counts.total} invoices: ${r.counts.clean} clean, ${r.counts.total - r.counts.clean} exceptions.`;
+      const loaded = `Loaded ${r.counts.total} invoices: ${r.counts.clean} clean, ${r.counts.total - r.counts.clean} exceptions.`;
+      return [loaded, fileErrorSummary(r.file_errors)].filter(Boolean).join(" ");
     });
 
   const approve = () =>
@@ -155,7 +158,7 @@ export default function Desk() {
       if (!current) return;
       await api.release(current.invoice_id);
       await refresh();
-      return `${current.invoice_id} released for export.`;
+      return `${current.invoice_number} released for export.`;
     });
 
   // For n8n / MCP: a human click issues a one-time export token (5 min) to paste into the automation.
@@ -226,6 +229,19 @@ export default function Desk() {
         </dl>
       )}
 
+      {fileErrors.length > 0 && (
+        <section data-testid="file-errors" aria-label="Files not processed" className="sheet mb-4 border-l-4 border-stamp-red p-4">
+          <h2 className="font-bold text-stamp-red">{fileErrorSummary(fileErrors)}</h2>
+          <ul className="mt-2 space-y-1 text-sm">
+            {fileErrors.map((e) => (
+              <li key={`${e.batch}-${e.file}`} className="break-words">
+                <span className="figures font-semibold">{e.file}</span> <span className="text-ink-soft">{e.error}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       <div className="grid gap-6 lg:grid-cols-[400px_1fr]">
         {/* Queue */}
         <section aria-label="Invoice queue">
@@ -253,7 +269,7 @@ export default function Desk() {
                     className={`grid w-full grid-cols-[1fr_auto] items-center gap-2 px-4 py-3 text-left hover:bg-paper ${selected === i.invoice_id ? "bg-paper shadow-[inset_4px_0_0_var(--color-ink)]" : ""}`}
                   >
                     <span>
-                      <span className="figures block font-semibold">{i.invoice_id}</span>
+                      <span className="figures block font-semibold">{i.invoice_number}</span>
                       <span className="block truncate text-sm text-ink-soft">{i.seller_name}</span>
                     </span>
                     <span className="flex flex-col items-end gap-1">
@@ -276,7 +292,10 @@ export default function Desk() {
             <article className="sheet relative p-5 sm:p-7">
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div>
-                  <h3 className="figures text-2xl font-bold">{current.invoice_id}</h3>
+                  <h3 className="figures text-2xl font-bold">{current.invoice_number}</h3>
+                  {current.invoice_number !== current.invoice_id && (
+                    <p className="figures text-xs text-ink-soft">Desk id {current.invoice_id}</p>
+                  )}
                   <p className="text-ink-soft">
                     {current.seller_name}, {current.issue_date}, {current.syntax.toUpperCase()}
                     {current.po_reference ? `, order ${current.po_reference}` : ", no order reference"}

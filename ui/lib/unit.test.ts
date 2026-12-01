@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { allowedHosts, isSameOriginClick } from "./proxy-guard.ts";
-import { DIFF_KIND_TEXT, diffKindText } from "./labels.ts";
+import { DIFF_KIND_TEXT, diffKindText, fileErrorSummary } from "./labels.ts";
 import { ROI_DEFAULTS, monthlySaving } from "./roi.ts";
 
 const close = (a: number, b: number) => assert.ok(Math.abs(a - b) < 1e-9, `${a} != ${b}`);
@@ -38,5 +38,14 @@ describe("diff kinds", () => {
   });
   it("every label is non-empty", () => {
     for (const v of Object.values(DIFF_KIND_TEXT)) assert.ok(v.length > 0);
+  });
+});
+
+describe("file errors", () => {
+  it("says nothing when every file was read", () => assert.equal(fileErrorSummary([]), ""));
+  it("names how many files are missing from the queue", () => {
+    const e = { batch: "demo", file: "x.xml", error: "InvoiceParseError" };
+    assert.equal(fileErrorSummary([e]), "1 file could not be processed and is not in the queue.");
+    assert.equal(fileErrorSummary([e, e]), "2 files could not be processed and are not in the queue.");
   });
 });

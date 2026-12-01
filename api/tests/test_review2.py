@@ -7,13 +7,16 @@ import shutil
 from decimal import Decimal
 from pathlib import Path
 
+import pytest
+from fastapi.testclient import TestClient
+
 from apdesk.config import Settings
-from apdesk.desk import Desk
+from apdesk.desk import Desk, valid_id
 from apdesk.matching.po_match import PoLine, load_pos, match
 from apdesk.models import Invoice, InvoiceLine
 from apdesk.parsing import parse_invoice
 from apdesk.validation.rules import validate
-from tests.conftest import CII_CLEAN, FIXTURES, UBL_CLEAN
+from tests.conftest import CII_CLEAN, EXPECTED, FIXTURES, UBL_CLEAN
 
 EN16931_ONLY = "urn:cen.eu:en16931:2017"  # plain EN 16931 / ZUGFeRD EN16931 profile, not XRechnung
 
@@ -233,3 +236,89 @@ def test_iban_vs_master_data_checked_for_code_42(tmp_path: Path, settings: Setti
     root = make_batch(tmp_path / "b", xml={"RE-2026-1107.xml": text})
     res = new_desk(settings).ingest_dir(root, "t")["invoices"][0]
     assert "iban" in {d["kind"] for d in res["diffs"]}
+
+
+# ---------------------------------------------------------------- finding 1: invoice numbers with "/" or spaces
+RE_1102 = FIXTURES / "invoices" / "RE-2026-1102.xml"
+
+
+def _with_number(number: str) -> str:
+    return RE_1102.read_text(encoding="utf-8").replace(
+        "<cbc:ID>RE-2026-1102</cbc:ID>", f"<cbc:ID>{number}</cbc:ID>"
+    )
+
+
+@pytest.mark.parametrize("number", ["RE/2026/1101", "2026 0815"])
+def test_invoice_number_with_slash_or_space_is_ingested(
+    tmp_path: Path, settings: Settings, number: str
+) -> None:
+    root = make_batch(tmp_path / "b", xml={"odd.xml": _with_number(number)})
+    desk = new_desk(settings)
+    res = desk.ingest_dir(root, "t")
+    assert res["file_errors"] == []
+    key = res["invoices"][0]["invoice_id"]
+    assert valid_id(key)
+    view = desk.invoice(key)
+    assert view["invoice_number"] == number  # BT-1 kept as data
+
+
+def test_invoice_number_with_slash_reaches_extf_belegfeld(tmp_path: Path, settings: Settings) -> None:
+    root = make_batch(tmp_path / "b", xml={"odd.xml": _with_number("RE/2026/1101")})
+    desk = new_desk(settings)
+    desk.ingest_dir(root, "t")
+    _, data, n = desk.export_extf("2026-11", desk.issue_token("export_extf", "2026-11"))
+    assert n >= 1 and '"RE/2026/1101"' in data.decode("cp1252")
+
+
+def test_file_errors_are_kept_for_the_ui(ingested: TestClient, tmp_path: Path, settings: Settings) -> None:
+    root = make_batch(tmp_path / "b", xml={"broken.xml": "<not-xml"})
+    new_desk(settings).ingest_dir(root, "demo")
+    errs = ingested.get("/api/file-errors").json()
+    assert [e["file"] for e in errs] == ["broken.xml"] and errs[0]["error"]
+
+
+# ---------------------------------------------------------------- finding 2: cumulative PO ledger, duplicates
+def test_second_invoice_for_an_already_billed_po_is_a_variance(tmp_path: Path, settings: Settings) -> None:
+    root = make_batch(
+        tmp_path / "b",
+        xml={
+            "RE-2026-1102.xml": RE_1102.read_text(encoding="utf-8"),
+            "RE-2026-1199.xml": _with_number("RE-2026-1199"),
+        },
+    )
+    got = {r["invoice_id"]: r for r in new_desk(settings).ingest_dir(root, "t")["invoices"]}
+    assert got["RE-2026-1102"]["label"] == "clean"
+    second = got["RE-2026-1199"]
+    assert second["label"] == "po_variance"
+    q = [d for d in second["diffs"] if d["kind"] == "quantity" and d["item_id"] == "NQ-PAP-A4"]
+    assert q and Decimal(q[0]["invoiced"]) == Decimal(80) and Decimal(q[0]["ordered"]) == Decimal(40)
+
+
+def test_reingest_keeps_ledger_labels_stable(tmp_path: Path, settings: Settings) -> None:
+    root = make_batch(
+        tmp_path / "b",
+        xml={
+            "RE-2026-1102.xml": RE_1102.read_text(encoding="utf-8"),
+            "RE-2026-1199.xml": _with_number("RE-2026-1199"),
+        },
+    )
+    desk = new_desk(settings)
+    first = {r["invoice_id"]: r["label"] for r in desk.ingest_dir(root, "t")["invoices"]}
+    again = {r["invoice_id"]: r["label"] for r in desk.ingest_dir(root, "t")["invoices"]}
+    assert first == again
+
+
+def test_demo_batch_twice_gives_identical_labels(ingested: TestClient) -> None:
+    before = {i["invoice_id"]: i["label"] for i in ingested.get("/api/invoices").json()}
+    ingested.post("/api/invoices/ingest", json={"batch": "demo"})
+    after = {i["invoice_id"]: i["label"] for i in ingested.get("/api/invoices").json()}
+    assert before == after and set(before) == set(EXPECTED)
+
+
+def test_same_invoice_in_a_second_file_is_a_duplicate(tmp_path: Path, settings: Settings) -> None:
+    text = RE_1102.read_text(encoding="utf-8")
+    root = make_batch(tmp_path / "b", xml={"RE-2026-1102.xml": text, "scan-copy.xml": text})
+    res = new_desk(settings).ingest_dir(root, "t")["invoices"]
+    assert len(res) == 2 and len({r["invoice_id"] for r in res}) == 2  # two rows, not one overwritten
+    dup = [r for r in res if "duplicate" in {d["kind"] for d in r["diffs"]}]
+    assert len(dup) == 1 and dup[0]["label"] == "po_variance"
