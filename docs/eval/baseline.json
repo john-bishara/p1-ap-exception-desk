@@ -1,0 +1,70 @@
+{
+  "label": "mechanism demo on synthetic fixtures, not a real-world accuracy claim",
+  "mode": "offline (recorded AI outputs; classification is deterministic, no LLM involved)",
+  "generated_at": "2026-12-01T00:44:53+00:00",
+  "batch": "fixtures\\heldout",
+  "n_invoices": 6,
+  "accuracy": 1.0,
+  "per_class": {
+    "clean": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "support": 2
+    },
+    "validation_error": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "support": 2
+    },
+    "po_variance": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "support": 2
+    }
+  },
+  "confusion": {
+    "clean->clean": 2,
+    "po_variance->po_variance": 2,
+    "validation_error->validation_error": 2
+  },
+  "rule_coverage": {
+    "expected_rule_failures": 2,
+    "detected_with_same_rule_id": 2,
+    "ratio": 1.0,
+    "missed": [],
+    "rules_implemented": 20
+  },
+  "per_invoice": {
+    "RE-HO-2026-001": {
+      "expected": "clean",
+      "predicted": "clean"
+    },
+    "RE-HO-2026-002": {
+      "expected": "po_variance",
+      "predicted": "po_variance"
+    },
+    "RE-HO-2026-003": {
+      "expected": "validation_error",
+      "predicted": "validation_error"
+    },
+    "RE-HO-2026-004": {
+      "expected": "clean",
+      "predicted": "clean"
+    },
+    "RE-HO-2026-005": {
+      "expected": "po_variance",
+      "predicted": "po_variance"
+    },
+    "RE-HO-2026-006": {
+      "expected": "validation_error",
+      "predicted": "validation_error"
+    }
+  },
+  "official_samples": {
+    "source": "KoSIT xrechnung-testsuite v2026-08-31, src/test/business-cases/standard",
+    "files": 66,
+    "false_error_rate": 0.0,
+    "files_with_rule_errors": {},
+    "parse_errors": {}
+  }
+}

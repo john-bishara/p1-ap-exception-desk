@@ -66,7 +66,10 @@ class Desk:
         return self.s.fixtures_dir / BATCHES[batch] if BATCHES[batch] else self.s.fixtures_dir
 
     def ingest(self, batch: str) -> dict[str, Any]:
-        root = self.batch_dir(batch)
+        return self.ingest_dir(self.batch_dir(batch), batch)
+
+    def ingest_dir(self, root: Path, batch: str) -> dict[str, Any]:
+        """Ingest a fixture-layout folder (invoices/, purchase_orders.csv, suppliers.csv)."""
         pos = load_pos(root / "purchase_orders.csv")
         suppliers = load_suppliers(root / "suppliers.csv")
         files = sorted((root / "invoices").glob("*.xml")) + sorted((root / "invoices" / "pdf").glob("*.json"))

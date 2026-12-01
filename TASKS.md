@@ -28,9 +28,9 @@ Tags: `[S<n>]` = step, **R** = required, *O* = optional.
 - [x] [S3] R MCP server (AC7 green)
 - [ ] [S3] R Live mode (AnthropicProvider behind flag, spend tracking); live smoke test, skipped and logged with no key
 - [ ] [S3] R Offline demo test (demo-local health test)
-- [ ] [S3] R Eval harness; commit offline baseline docs/eval/baseline.json (AC8)
+- [x] [S3] R Eval harness; commit offline baseline docs/eval/baseline.json (AC8)
 - [ ] [S3] R n8n workflow export + structure test (AC10)
-- [ ] [S3] R KoSIT official test invoices (xrechnung-testsuite v2026-08-31, standard business cases) in fixtures/kosit/standard/ + LICENSE + NOTICE.md; test: all parse with zero rule errors; eval adds official-sample false-error rate (user scope addition)
+- [x] [S3] R KoSIT official test invoices (xrechnung-testsuite v2026-08-31, standard business cases) in fixtures/kosit/standard/ + LICENSE + NOTICE.md; test: all parse with zero rule errors; eval adds official-sample false-error rate (user scope addition)
 - [ ] [S3] R Dockerfiles, .dockerignore, compose.yaml, test-docker passes (AC9)
 
 ### Step 4: Security check
