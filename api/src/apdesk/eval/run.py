@@ -1,6 +1,6 @@
 """Held-out evaluation. Run: uv run --project api python -m apdesk.eval.run
 
-Scores the held-out set (fixtures/heldout, written by a separate subagent) through the same ingest code
+Scores the held-out set (fixtures/heldout, written independently of the implementation) through the same ingest code
 as the API, plus the official KoSIT samples (false-error rate). Writes docs/eval/baseline.json.
 This is a mechanism demo on synthetic fixtures, not a real-world accuracy claim.
 """

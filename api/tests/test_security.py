@@ -1,4 +1,4 @@
-"""Regression tests for security-auditor findings (docs/SECURITY.md)."""
+"""Regression tests for security-review findings (docs/SECURITY.md)."""
 
 from __future__ import annotations
 

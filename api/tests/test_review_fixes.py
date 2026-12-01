@@ -1,4 +1,4 @@
-"""Regression tests for the Step-8 code-review and final security-audit findings (ARCHITECTURE.md D26-D28)."""
+"""Regression tests for code and security review findings (docs/SECURITY.md)."""
 
 from __future__ import annotations
 

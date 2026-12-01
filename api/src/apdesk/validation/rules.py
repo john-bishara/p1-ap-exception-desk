@@ -1,6 +1,6 @@
 """EN 16931 / XRechnung business rules implemented in Python.
 
-Rule IDs were checked against the official schematron (see ARCHITECTURE.md, Decisions D4).
+Rule IDs were checked against the official schematron (see ARCHITECTURE.md, "Design decisions").
 `AP-` IDs are local checks with no official equivalent.
 """
 

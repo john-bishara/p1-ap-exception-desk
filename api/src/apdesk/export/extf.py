@@ -7,7 +7,7 @@ EXTF-style output. Conventions to confirm with the Steuerberater (ARCHITECTURE.m
 - Per VAT category/rate, config/extf.toml gives either a BU-Schlüssel or an Automatikkonto (then the
   Gegenkonto is that account and the BU key stays empty). A group without an entry holds the invoice.
 - Konto / Gegenkonto come ONLY from config/kontierung.csv (never from the LLM).
-- Festschreibung = 0 in header field 21 and record field 114, so the advisor can still correct postings.
+- Festschreibung = 0 in header field 21 and record field 114, so the Steuerberater can still correct postings.
 """
 
 from __future__ import annotations
