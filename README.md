@@ -30,6 +30,10 @@ the Steuerberater.
 
 ## Demo
 
+![62-second walkthrough of the demo script](docs/media/demo-960.gif)
+
+Full resolution: [`docs/media/demo-1440.mp4`](docs/media/demo-1440.mp4) (62 s, offline mode, recorded from `docker compose up --build`).
+
 | Desktop (1440 px) | Mobile (390 px) |
 |---|---|
 | ![PO variance with line diff](docs/media/01-po-variance-1440.png) | ![Queue on mobile](docs/media/05-mobile-390.png) |

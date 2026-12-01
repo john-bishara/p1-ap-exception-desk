@@ -50,7 +50,7 @@ Tags: `[S<n>]` = step, **R** = required, *O* = optional.
 ### Step 7: Browser QA and README
 - [x] [S7] R Playwright MCP run of DEMO_SCRIPT at 1440 px and 390 px; fix layout bugs (one commit each)
 - [x] [S7] R Screenshots to docs/media/
-- [ ] [S7] *O* Short GIF — SKIPPED (optional; time budget kept for required items, see Decisions D24)
+- [x] [S7] *O* Short GIF: docs/media/demo-960.gif + demo-1440.mp4 (recorded after the build, D32)
 - [x] [S7] R README (problem, media, ROI, Mermaid, quickstart ≤3 cmds, live mode, compliance, limitations incl. "mechanism demo on synthetic fixtures, not a real-world accuracy claim" and "structure-tested, not import-tested in n8n", Work with me + LinkedIn from PROFILE.md)
 - [x] [S7] R docs/COMPLIANCE.md (GDPR basis, data flows, SCC paragraph, AI Act minimal risk + Art. 50, GoBD, DATEV terms, Anthropic terms)
 - [x] [S7] R security-auditor final sign-off in docs/SECURITY.md; commit

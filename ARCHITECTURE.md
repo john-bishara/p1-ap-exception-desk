@@ -207,6 +207,10 @@ The pre-commit hook (`.githooks/pre-commit`, `core.hooksPath`) runs **only** the
   - `docs/eval/baseline.json` was regenerated after the Step-8 rule changes, with an unchanged result (1.0 / 1.0 / 0.0).
   - The KoSIT test collects case files by glob, asserts the count is 66, and the test report lists every case file name as a parametrize id.
   - The README Mermaid diagram was rewritten with quoted labels. It was not render-tested: an `npx` download of mermaid-cli was denied and not retried.
+- D32 (post-build, at the user's request): the demo recording was made against the `demo` command on a fresh data volume.
+  - Playwright's built-in video recording needs its own ffmpeg build, which would have meant a download, so it was not used.
+  - Instead, frames were captured with `page.screenshot` at about 30 fps while the demo script ran, then encoded with the locally installed ffmpeg: `docs/media/demo-1440.mp4` (62 s) and `demo-960.gif`.
+  - Docker was shut down afterwards (`docker compose down`, the data volume kept).
 - D2 (Step 1): UI scaffolded with `create-next-app@15` (next 15.5.29); `build` uses webpack (no `--turbopack`) for a predictable standalone output. UI unit tests use vitest 3.
 
 ## Setup run 1
