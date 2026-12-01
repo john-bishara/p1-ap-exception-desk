@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# Secret scan only. This hook must never run tests.
+set -e
+files=$(git diff --cached --name-only --diff-filter=ACM)
+[ -z "$files" ] && exit 0
+uv run --project api python -m detect_secrets.pre_commit_hook --baseline .secrets.baseline $files

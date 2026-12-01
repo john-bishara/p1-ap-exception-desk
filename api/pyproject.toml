@@ -1,0 +1,54 @@
+[project]
+name = "apdesk"
+version = "0.1.0"
+description = "AP Exception Desk: e-invoice validation, PO matching, DATEV EXTF export"
+requires-python = ">=3.12,<3.13"
+license = "MIT"
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn>=0.32",
+    "lxml>=5.3",
+    "pydantic>=2.9",
+    "mcp>=1.2",
+    "httpx>=0.27",
+    "anthropic>=0.40",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3",
+    "ruff>=0.8",
+    "mypy>=1.13",
+    "lxml-stubs>=0.5",
+    "detect-secrets>=1.5",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/apdesk"]
+
+[tool.pytest.ini_options]
+markers = [
+    "live: needs ANTHROPIC_API_KEY (skipped and logged when unset)",
+    "docker: needs Docker; runs docker compose",
+]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S"]
+ignore = ["S101", "S311"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S", "E501"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+ignore_missing_imports = true
