@@ -74,24 +74,48 @@ class Desk:
         suppliers = load_suppliers(root / "suppliers.csv")
         files = sorted((root / "invoices").glob("*.xml")) + sorted((root / "invoices" / "pdf").glob("*.json"))
         results = []
+        errors: list[dict[str, str]] = []
         for f in files:
-            inv = parse_invoice(f)
+            try:
+                inv = parse_invoice(f)
+            except (ValueError, OSError) as exc:  # one bad file must not abort the batch
+                errors.append({"file": f.name, "error": str(exc)[:300]})
+                continue
+            iid = inv.invoice_id or f.stem
+            if not valid_id(iid):
+                errors.append({"file": f.name, "error": "invoice number not usable as an id (A-Z, 0-9, . _ -)"})
+                continue
             failures = validate(inv)
             diffs = [] if failures else match(inv, pos, self.s.price_tolerance_pct, self.s.qty_tolerance)
             label = classify(failures, diffs)
             sup = self._supplier_for(inv, suppliers, pos)
-            iid = inv.invoice_id or f.stem
+            new_json = inv.model_dump_json()
+            old = self.store.one("SELECT invoice_json FROM invoices WHERE invoice_id = ?", (iid,))
+            if old and old["invoice_json"] != new_json:
+                # Content changed: any earlier human release no longer applies, and unapproved AI drafts are stale.
+                self.store.audit("invoice_changed_on_reingest", None, iid, "release revoked")
+                stale = self.store.all(
+                    "SELECT d.id FROM drafts d JOIN exceptions e ON d.exception_id = e.id"
+                    " WHERE e.invoice_id = ? AND d.status = 'draft'",
+                    (iid,),
+                )
+                for d in stale:
+                    self.store.execute("DELETE FROM drafts WHERE id = ?", (d["id"],))
+                if stale:
+                    self.store.execute("DELETE FROM exceptions WHERE invoice_id = ?", (iid,))
             self.store.execute(
                 "INSERT INTO invoices (invoice_id, batch, label, supplier_id, invoice_json, failures_json, diffs_json)"
                 " VALUES (?,?,?,?,?,?,?) ON CONFLICT(invoice_id) DO UPDATE SET batch=excluded.batch,"
-                " label=excluded.label, supplier_id=excluded.supplier_id, invoice_json=excluded.invoice_json,"
+                " label=excluded.label, supplier_id=excluded.supplier_id,"
+                " released=CASE WHEN invoices.invoice_json = excluded.invoice_json THEN invoices.released ELSE 0 END,"
+                " invoice_json=excluded.invoice_json,"
                 " failures_json=excluded.failures_json, diffs_json=excluded.diffs_json",
                 (
                     iid,
                     batch,
                     label,
                     sup.supplier_id if sup else "*",
-                    inv.model_dump_json(),
+                    new_json,
                     Store.dumps([x.model_dump() for x in failures]),
                     Store.dumps([x.model_dump() for x in diffs]),
                 ),
@@ -110,8 +134,8 @@ class Desk:
         counts = {"total": len(results)}
         for lab in ("clean", "validation_error", "po_variance"):
             counts[lab] = sum(1 for r in results if r["label"] == lab)
-        self.store.audit("ingest", None, batch, Store.dumps(counts))
-        return {"batch": batch, "counts": counts, "invoices": results}
+        self.store.audit("ingest", None, batch, Store.dumps({**counts, "file_errors": len(errors)}))
+        return {"batch": batch, "counts": counts, "invoices": results, "file_errors": errors}
 
     @staticmethod
     def _supplier_for(
@@ -358,7 +382,7 @@ class Desk:
     def export_extf(self, month: str, token: str | None) -> tuple[str, bytes, int]:
         parse_month(month)
         self.approvals.consume(token, "export_extf", month)
-        rows = self.store.all("SELECT * FROM invoices WHERE label = 'clean' OR released = 1")
+        rows = self.store.all("SELECT * FROM invoices WHERE label = 'clean' OR (released = 1 AND label = 'po_variance')")
         items = [(Invoice.model_validate_json(r["invoice_json"]), r["supplier_id"]) for r in rows]
         client = load_client_config(self.s.config_dir / "extf.toml")
         kont = load_kontierung(self.s.config_dir / "kontierung.csv")

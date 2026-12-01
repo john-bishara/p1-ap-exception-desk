@@ -1,0 +1,43 @@
+"""Regression tests for security-auditor findings (docs/SECURITY.md)."""
+
+from __future__ import annotations
+
+import shutil
+from pathlib import Path
+
+from fastapi.testclient import TestClient
+
+from apdesk.api import create_app
+from apdesk.config import Settings
+from tests.conftest import FIXTURES, token
+
+
+def _copy_fixtures(tmp_path: Path) -> Path:
+    dst = tmp_path / "fx"
+    shutil.copytree(FIXTURES, dst, ignore=shutil.ignore_patterns("kosit", "heldout"))
+    return dst
+
+
+def test_reingest_of_changed_invoice_revokes_release(settings: Settings, tmp_path: Path) -> None:
+    settings.fixtures_dir = _copy_fixtures(tmp_path)
+    with TestClient(create_app(settings)) as c:
+        c.post("/api/invoices/ingest", json={"batch": "demo"})
+        t = token(c, "release_invoice", "RE-2026-1111")
+        c.post("/api/invoices/RE-2026-1111/release", headers={"X-Approval-Token": t})
+        assert c.get("/api/invoices/RE-2026-1111").json()["export_status"] == "exportable"
+        f = settings.fixtures_dir / "invoices" / "RE-2026-1111.xml"
+        f.write_text(f.read_text(encoding="utf-8").replace("Wellendichtring", "Wellendichtring XL"), encoding="utf-8")
+        c.post("/api/invoices/ingest", json={"batch": "demo"})
+        assert c.get("/api/invoices/RE-2026-1111").json()["export_status"] == "held: not exported"
+
+
+def test_bad_file_does_not_abort_batch(settings: Settings, tmp_path: Path) -> None:
+    settings.fixtures_dir = _copy_fixtures(tmp_path)
+    (settings.fixtures_dir / "invoices" / "broken.xml").write_text("<not-xml", encoding="utf-8")
+    (settings.fixtures_dir / "invoices" / "xxe.xml").write_text(
+        '<?xml version="1.0"?><!DOCTYPE x [<!ENTITY e SYSTEM "file:///etc/passwd">]><x>&e;</x>', encoding="utf-8"
+    )
+    with TestClient(create_app(settings)) as c:
+        body = c.post("/api/invoices/ingest", json={"batch": "demo"}).json()
+        assert body["counts"]["total"] == 15
+        assert {e["file"] for e in body["file_errors"]} == {"broken.xml", "xxe.xml"}

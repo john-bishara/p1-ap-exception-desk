@@ -9,3 +9,4 @@
 | start | 0 | 0 | 0.00 |
 | Step 1 scaffold commit | 13 | ~24 | 0.00 |
 | Step 2 red tests | 32 | ~54 | 0.00 |
+| Step 3 backend (pre-docker) | 45 | ~112 | 0.00 |
