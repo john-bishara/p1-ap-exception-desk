@@ -144,6 +144,78 @@ api 8001, ui 3001 (Docker and demo-local alike), both bound to 127.0.0.1 only. C
 
 The pre-commit hook (`.githooks/pre-commit`, `core.hooksPath`) runs **only** the secret scan, never tests.
 
+## Problem, users and ROI
+German companies have had to **receive** e-invoices since 2025-01-01. Issuing becomes mandatory on 2027-01-01
+for firms above €800k turnover (§27(38) UStG). About half of firms say receiving and processing e-invoices
+became *more* work: invoices fail validation, and data can't be read. Small firms re-key XRechnung data by hand.
+Sources:
+- [ZDH survey of ~2,000 craft firms, 2026-05-18](https://www.zdh.de/presse/veroeffentlichungen/pressemitteilungen/e-rechnung-fuer-betriebe-noch-mehr-aufwand-statt-entlastung/)
+- [n8n forum, 2026-10-14](https://community.n8n.io/t/reading-xrechnung-and-zugferd-invoices-from-gmail-into-google-sheets-without-ai/321414)
+
+**Who:** the AP clerk, the Buchhaltung lead or the CFO at a 10–500-person DACH SME using Lexware Office, sevdesk
+or DATEV Unternehmen online, with an external Steuerberater.
+
+**The gap is PO matching.** Lexware Office validates e-invoices, but its help page says it does not check
+whether the invoice matches your order. sevdesk, BuchhaltungsButler, GetMyInvoices and DATEV showed no PO
+matching. PO matching exists in Candis (from €389/month) and Moss (quote only).
+
+**ROI (hypothesis, editable in the UI):**
+`monthly_saving_EUR = invoices_per_month × exception_rate × minutes_saved_per_exception / 60 × loaded_hourly_cost`
+
+| Input | Default | Basis |
+|---|---|---|
+| invoices_per_month | 100 | ZDH reports ~1,200 invoices/year per firm |
+| exception_rate | 0.15 | **estimate, no source** |
+| minutes_saved_per_exception | 20 | **estimate, no source** |
+| loaded_hourly_cost | €45 | Destatis 2025 labour cost per hour worked (published 2026-04-29) |
+
+With the defaults the result is about **€225/month**. Avoided duplicate payments and late fees are **not**
+counted. Two of the four inputs are estimates, so treat the result as a starting point for a conversation.
+
+## Feature notes
+- **EXTF export.** EXTF-style CSV following DATEV's published format (header 700 / category 21 / version 13);
+  details under "EXTF export" above. **Not DATEV-certified**, not test-imported into DATEV; confirm the posting
+  convention with your Steuerberater.
+- **Master-data checks.** The seller must be in `suppliers.csv`, its VAT ID must match, the PO must belong to
+  it, and the payee IBAN (any credit-transfer code) must be the master-data IBAN. A second document with the
+  same supplier, invoice number and gross amount is flagged as a possible duplicate; the quantity check
+  includes what earlier invoices already billed on the PO.
+- **MCP server** (`uv run --project api python -m apdesk.mcp_server`): read tools `list_exceptions`,
+  `get_exception`; write tools `approve_draft`, `reject_draft`, `export_extf`. Writes need a short-lived,
+  single-use approval token that the UI issues on a click. The UI sends the hash of the draft text it
+  displays; an approve token is issued only if the stored draft still matches and is void if the text
+  changes. This keeps automations behind a human click **in a local demo**; it is not authentication
+  (see [docs/SECURITY.md](docs/SECURITY.md)).
+- **n8n.** [`integrations/n8n/ap_exception_desk.workflow.json`](integrations/n8n/ap_exception_desk.workflow.json)
+  runs ingest, then a Wait node (the human approval step), then the export. Structure-tested, not
+  import-tested in n8n.
+- **Pilot offer.** One company's inbound supplier invoices (up to 300 a month), the validation rules plus PO
+  tolerance, German supplier-email templates, an EXTF export mapped to the Steuerberater's account rules; the
+  running tool on the client's machine, a German one-page SOP and a 60-minute handover call. €450 fixed,
+  5 working days; optional retainer €250/month.
+
+## Limitations (full list)
+- Not a full EN 16931 / XRechnung validator: 22 Python rules, not the official schematron. BR-DE-* rules run
+  only when BT-24 names XRechnung; the IBAN checksum for other invoices is the local rule `AP-IBAN-01`.
+- PDF invoices use a **recorded** text extraction. There is no OCR and no live PDF extraction.
+- PO matching needs a BT-13 order reference and seller item IDs that match the PO CSV. Invoices without an
+  order reference skip matching (they still get the master-data checks).
+- The PO ledger only knows invoices ingested into this desk, in ingest order; partial deliveries are flagged
+  until the PO is billed in full, and credit notes do not reduce the ledger. The duplicate check is exact
+  (same supplier, invoice number and gross amount); near-duplicates are not detected.
+- EXTF posting convention needs confirmation by the client's Steuerberater: one gross row per VAT group,
+  "H" on the creditor account ("S" for a negative group), BU keys only from the table. An invoice with a VAT
+  category the table does not map (e.g. reverse charge) is held with a reason. Beraternummer,
+  Mandantennummer and SKR in `config/extf.toml` are synthetic.
+- The UI exports the demo month (Nov 2026) only, and there is no export ledger: exporting the same month twice
+  duplicates bookings in DATEV. Fiscal-year start is client config.
+- Credit notes (type 381) and non-EUR invoices are held from the export for the Steuerberater to book by hand.
+- Single-user, local tool with no login. The approval tokens and the per-install UI secret are a local-demo
+  guard, not authentication (docs/SECURITY.md). Put it behind your SSO before shared use.
+- Not included: IMAP/SMTP, DATEV API upload, payments, GoBD archiving, multi-user auth, hosted deployment.
+- The UI is in English; the AI explanations and supplier drafts are in German.
+- The recorded AI texts were produced once and are replayed; `live` mode has only been tested against a mocked SDK.
+
 ## Decisions
 - D1 (2026-12-01, user scope addition mid-Step 1): add the official KoSIT XRechnung test invoices as a false-positive check. Source https://github.com/itplr-kosit/xrechnung-testsuite (Apache-2.0), tag v2026-08-31 only. Files from src/test/business-cases/standard/ (*-INVOICE_*.xml, UBL + UN/CEFACT) are copied unmodified into fixtures/kosit/standard/ with the suite LICENSE and a NOTICE.md. Every case must parse and give zero errors from our rules; errors are fixed in our rules, never in the samples. The eval reports "official-sample false-error rate" (expected 0). README may say "tested against the official KoSIT XRechnung business cases (v2026-08-31)", never "KoSIT-certified" or "fully EN 16931-validated". Download command (run in the session scratchpad, not the repo): `git clone --depth 1 --branch v2026-08-31 https://github.com/itplr-kosit/xrechnung-testsuite.git suite` → commit 44c3905c; 66 files (33 cases × UBL/CII) copied, 6 MB.
 - D3 (Step 1): Windows Application Control blocked the `detect-secrets.exe` console shim (os error 4551). All recorded Python tools therefore run as modules (`uv run --project api python -m <tool>`), which works for pytest, ruff, mypy and detect-secrets.
@@ -190,7 +262,7 @@ The pre-commit hook (`.githooks/pre-commit`, `core.hooksPath`) runs **only** the
   - Medium 10: a UI action issues a one-time token for n8n/MCP.
   - Medium 11: the UI selection race is fixed.
   - Lows fixed: broad per-file isolation, subject re-identification.
-  - Lows rejected or logged as limitations (README):
+  - Lows rejected or logged as limitations (README / ARCHITECTURE.md "Limitations"):
     - the UI exports only Nov 2026, which is the DEMO_SCRIPT month;
     - WJ-Beginn is fixed in config (it is client config by design);
     - repeated exports duplicate bookings (no export ledger; the human controls hand-off);
