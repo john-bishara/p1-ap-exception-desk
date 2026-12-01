@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { allowedHosts, isSameOriginClick } from "./proxy-guard.ts";
+import { DIFF_KIND_TEXT, diffKindText } from "./labels.ts";
 import { ROI_DEFAULTS, monthlySaving } from "./roi.ts";
 
 const close = (a: number, b: number) => assert.ok(Math.abs(a - b) < 1e-9, `${a} != ${b}`);
@@ -27,5 +28,15 @@ describe("proxy guard", () => {
     assert.equal(isSameOriginClick(new Headers({ "sec-fetch-site": "cross-site", origin: "http://localhost:3001" }), hosts), false);
     assert.equal(isSameOriginClick(new Headers({ "sec-fetch-site": "same-origin", origin: "http://evil.example" }), hosts), false);
     assert.equal(isSameOriginClick(new Headers(), hosts), false);
+  });
+});
+
+describe("diff kinds", () => {
+  it("has a label for unit and currency variances", () => {
+    assert.equal(diffKindText("unit"), "Unit differs from the order");
+    assert.equal(diffKindText("currency"), "Currency differs from the order");
+  });
+  it("every label is non-empty", () => {
+    for (const v of Object.values(DIFF_KIND_TEXT)) assert.ok(v.length > 0);
   });
 });

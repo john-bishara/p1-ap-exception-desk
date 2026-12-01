@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { api, type DeskException, type Draft, type Invoice, type Label, type LineDiff, type OutboxItem } from "@/lib/api";
+import { diffKindText } from "@/lib/labels";
 import { ROI_DEFAULTS, formatEur, monthlySaving, type RoiInputs } from "@/lib/roi";
 
 const EXPORT_MONTH = "2026-11";
@@ -33,15 +34,6 @@ function AiTag() {
       KI-generiert
     </span>
   );
-}
-
-function diffKindText(kind: LineDiff["kind"]) {
-  if (kind === "price") return "Unit price";
-  if (kind === "quantity") return "Quantity";
-  if (kind === "line_amount") return "Line amount ≠ qty × price";
-  if (kind === "supplier") return "Order belongs to another supplier";
-  if (kind === "iban") return "IBAN differs from supplier master data";
-  return "Not on order";
 }
 
 function diffValue(d: LineDiff, v: string | null) {

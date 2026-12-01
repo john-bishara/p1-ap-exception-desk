@@ -6,7 +6,7 @@ export type LineDiff = {
   line_id: string;
   item_id: string | null;
   po_number: string;
-  kind: "price" | "quantity" | "unmatched_line" | "line_amount" | "supplier" | "iban";
+  kind: "price" | "quantity" | "unmatched_line" | "line_amount" | "supplier" | "iban" | "unit" | "currency";
   ordered: string | null;
   invoiced: string | null;
   deviation_pct: string | null;

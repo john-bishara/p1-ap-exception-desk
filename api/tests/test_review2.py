@@ -5,8 +5,8 @@ from __future__ import annotations
 from decimal import Decimal
 from pathlib import Path
 
-from apdesk.matching.po_match import load_pos, match
-from apdesk.models import Invoice
+from apdesk.matching.po_match import PoLine, load_pos, match
+from apdesk.models import Invoice, InvoiceLine
 from apdesk.parsing import parse_invoice
 from apdesk.validation.rules import validate
 from tests.conftest import CII_CLEAN, FIXTURES, UBL_CLEAN
@@ -118,3 +118,57 @@ def test_wrong_line_net_with_allowance_is_still_caught(tmp_path: Path) -> None:
     )
     diffs = match(parse_invoice(p), pos, Decimal(2), Decimal(0))
     assert [d.kind for d in diffs] == ["line_amount"]
+
+
+# ---------------------------------------------------------------- finding 7: several PO lines, units, currency
+def _po(*lines: tuple[int, str, str, str, str, str]) -> dict[str, list[PoLine]]:
+    return {
+        "PO-T": [
+            PoLine("PO-T", no, item, "x", Decimal(qty), unit, Decimal(price), cur, "S01")
+            for no, item, qty, unit, price, cur in lines
+        ]
+    }
+
+
+def _inv(*lines: tuple[str, str, str, str], currency: str = "EUR") -> Invoice:
+    return Invoice(
+        invoice_id="T-1",
+        syntax="ubl",
+        currency=currency,
+        po_reference="PO-T",
+        lines=[
+            InvoiceLine(
+                line_id=str(i),
+                item_id=item,
+                quantity=Decimal(q),
+                unit=unit,
+                unit_price=Decimal(p),
+                net_amount=Decimal(q) * Decimal(p),
+            )
+            for i, (item, q, unit, p) in enumerate(lines, 1)
+        ],
+    )
+
+
+def test_price_checked_against_the_matching_po_line_not_the_first() -> None:
+    pos = _po((1, "A", "10", "C62", "5.00", "EUR"), (2, "A", "10", "C62", "6.00", "EUR"))
+    inv = _inv(("A", "10", "C62", "5.00"), ("A", "10", "C62", "6.00"))
+    assert match(inv, pos, Decimal(2), Decimal(0)) == []
+
+
+def test_price_outside_every_po_line_is_reported_against_the_closest() -> None:
+    pos = _po((1, "A", "10", "C62", "5.00", "EUR"), (2, "A", "10", "C62", "6.00", "EUR"))
+    diffs = match(_inv(("A", "20", "C62", "6.60")), pos, Decimal(2), Decimal(0))
+    assert [(d.kind, d.po_line_no) for d in diffs] == [("price", 2)]
+
+
+def test_unit_mismatch_is_a_variance() -> None:
+    pos = _po((1, "A", "10", "C62", "5.00", "EUR"))
+    diffs = match(_inv(("A", "10", "KGM", "5.00")), pos, Decimal(2), Decimal(0))
+    assert "unit" in {d.kind for d in diffs}
+
+
+def test_currency_mismatch_is_a_variance() -> None:
+    pos = _po((1, "A", "10", "C62", "5.00", "EUR"))
+    diffs = match(_inv(("A", "10", "C62", "5.00"), currency="USD"), pos, Decimal(2), Decimal(0))
+    assert "currency" in {d.kind for d in diffs}
