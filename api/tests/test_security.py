@@ -84,3 +84,14 @@ def test_prompt_data_block_cannot_be_closed_by_supplier_text(settings: Settings,
     assert prev.count("</rechnungsdaten>") == 1 and prev.rstrip().endswith("</rechnungsdaten>")
     head = prev.split("<rechnungsdaten>")[0]
     assert "Kranichsee" not in head and "SYSTEM" not in head  # supplier text only inside the block
+
+
+def test_outbox_headers_cannot_be_injected(ingested: TestClient, settings: Settings) -> None:
+    r = ingested.put("/api/drafts/DR-RE-2026-1103", json={"body": "x", "subject": "Hi\r\nBcc: evil@example.org"})
+    assert r.status_code == 422
+    t = token(ingested, "approve_draft", "DR-RE-2026-1103")
+    ingested.post("/api/drafts/DR-RE-2026-1103/approve", headers={"X-Approval-Token": t})
+    text = (settings.outbox_dir / "DR-RE-2026-1103.eml.txt").read_text(encoding="utf-8")
+    headers = text.split("\n\n")[0].splitlines()
+    assert not any(h.lower().startswith("bcc") for h in headers)
+    assert "To: m.sandhofer@rheinsicht-log.example" in headers

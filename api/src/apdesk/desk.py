@@ -200,7 +200,8 @@ class Desk:
         mapping = dict(red.mapping)
         if sup:  # local re-identification only; values never leave the machine
             mapping.setdefault("[NAME_1]", sup.contact_name)
-        recipient = sup.contact_email if sup else inv.seller.contact_email
+        # Recipient only from the client's own supplier master, never from the (supplier-controlled) invoice.
+        recipient = sup.contact_email if sup else None
         self.store.execute(
             "INSERT INTO exceptions (id, invoice_id, explanation_de, redaction_preview, ai_source)"
             " VALUES (?,?,?,?,?)",
@@ -360,7 +361,8 @@ class Desk:
         out.write_text(
             "X-AP-Desk-Status: approved_for_send - NOT SENT. A human must send this from their own mail client.\n"
             "X-AP-Desk-Content: KI-generiert, von einem Menschen geprüft und freigegeben\n"
-            f"To: {d['recipient'] or ''}\nSubject: {d['subject']}\n\n{d['body']}\n",
+            f"To: {_one_line(d['recipient'] or '(Empfänger manuell eintragen)')}\n"
+            f"Subject: {_one_line(d['subject'])}\n\n{d['body']}\n",
             encoding="utf-8",
         )
         self.store.audit("draft_approved", "approve_draft", draft_id, out.name)
@@ -419,3 +421,8 @@ class Desk:
 
 def valid_id(value: str) -> bool:
     return bool(ID_RE.match(value))
+
+
+def _one_line(value: str) -> str:
+    """Header values in outbox files: no CR/LF, so nothing can inject extra headers (e.g. Bcc)."""
+    return " ".join(str(value).split())

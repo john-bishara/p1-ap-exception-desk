@@ -33,7 +33,7 @@ class TokenBody(BaseModel):
 
 class DraftEdit(BaseModel):
     body: str = Field(max_length=20_000)
-    subject: str | None = Field(default=None, max_length=300)
+    subject: str | None = Field(default=None, max_length=300, pattern=r"^[^\r\n]*$")  # no header injection
 
 
 MAX_BODY = 1_000_000
