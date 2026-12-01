@@ -1,7 +1,7 @@
 {
   "label": "mechanism demo on synthetic fixtures, not a real-world accuracy claim",
   "mode": "offline (recorded AI outputs; classification is deterministic, no LLM involved)",
-  "generated_at": "2026-12-01T00:44:53+00:00",
+  "generated_at": "2026-12-01T01:28:27+00:00",
   "batch": "fixtures\\heldout",
   "n_invoices": 6,
   "accuracy": 1.0,
@@ -32,7 +32,7 @@
     "detected_with_same_rule_id": 2,
     "ratio": 1.0,
     "missed": [],
-    "rules_implemented": 20
+    "rules_implemented": 21
   },
   "per_invoice": {
     "RE-HO-2026-001": {

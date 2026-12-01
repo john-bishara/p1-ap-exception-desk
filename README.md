@@ -65,8 +65,8 @@ not a promise.
 flowchart LR
   subgraph Client machine (Docker or local)
     F[(fixtures: e-invoices XML / PDF text,<br/>purchase_orders.csv, suppliers.csv)] --> P[Parse UBL + CII<br/>hardened lxml]
-    P --> V[EN 16931 / XRechnung rules<br/>20 rules with IDs]
-    V --> M[PO match<br/>2 % price, 0 qty]
+    P --> V[EN 16931 / XRechnung rules<br/>21 rules with IDs]
+    V --> M[PO match<br/>2 % price, 0 qty, qty × price,<br/>supplier + IBAN vs master data]
     M --> C{classify}
     C -->|validation_error / po_variance| R[Redact IBAN, email,<br/>phone, names]
     R --> L[(request log)]
@@ -113,7 +113,7 @@ APDESK_MODE=live ANTHROPIC_API_KEY=... docker compose up --build
 
 | Check | Result (2026-12-01) |
 |---|---|
-| Offline suite (`pytest` + UI unit tests) | 164 Python tests (incl. 66 KoSIT cases) + 6 UI tests pass |
+| Offline suite (`pytest` + UI unit tests) | 171 Python tests (incl. 66 KoSIT cases) + 6 UI tests pass |
 | Official **KoSIT XRechnung business cases (v2026-08-31)**, 33 cases / 66 files | all parse with **zero** rule errors from this desk |
 | Held-out set (6 invoices written by a separate agent that never saw the code) | 6/6 labels, 2/2 failing rule IDs, see [`docs/eval/baseline.json`](docs/eval/baseline.json) |
 | Docker smoke test (`docker compose`, both healthchecks, API through the UI proxy) | pass |
@@ -129,7 +129,7 @@ Other parts of the desk:
 - **MCP server.** `uv run --project api python -m apdesk.mcp_server` provides:
   - read tools `list_exceptions` and `get_exception`;
   - write tools `approve_draft`, `reject_draft` and `export_extf`. These need a short-lived approval token
-    issued only after a human click in the UI.
+    issued only after a human click in the UI ("Issue one-time export token").
 - **n8n.** [`integrations/n8n/ap_exception_desk.workflow.json`](integrations/n8n/ap_exception_desk.workflow.json)
   runs ingest, then a Wait node (the human approval step), then the export. It is **structure-tested, not
   import-tested in n8n**.
@@ -154,13 +154,15 @@ Full text: [`docs/COMPLIANCE.md`](docs/COMPLIANCE.md). Security review: [`docs/S
 
 ## Limitations
 
-- Not a full EN 16931 / XRechnung validator: 20 Python rules, not the official schematron.
+- Not a full EN 16931 / XRechnung validator: 21 Python rules, not the official schematron.
 - PDF invoices use a **recorded** text extraction. There is no OCR and no live PDF extraction.
 - PO matching needs a BT-13 order reference and seller item IDs that match the PO CSV. Invoices without an
   order reference skip matching.
 - The EXTF posting convention needs confirmation by the client's Steuerberater: gross amount, "H" on the
   creditor account, BU key only from the table. Beraternummer, Mandantennummer and SKR in `config/extf.toml`
   are synthetic.
+- The UI exports the demo month (Nov 2026) only, and there is no export ledger: exporting the same month twice duplicates bookings in DATEV. Fiscal-year start is client config.
+- Credit notes (type 381) and non-EUR invoices are held from the export for the Steuerberater to book by hand.
 - Single-user, local tool with no login. Anything running as the same OS user could trigger approvals (see
   SECURITY.md). Put it behind your SSO before shared use.
 - Not included: IMAP/SMTP, DATEV API upload, payments, GoBD archiving, multi-user auth, hosted deployment.

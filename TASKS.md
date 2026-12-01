@@ -53,9 +53,9 @@ Tags: `[S<n>]` = step, **R** = required, *O* = optional.
 - [ ] [S7] *O* Short GIF — SKIPPED (optional; time budget kept for required items, see Decisions D24)
 - [x] [S7] R README (problem, media, ROI, Mermaid, quickstart ≤3 cmds, live mode, compliance, limitations incl. "mechanism demo on synthetic fixtures, not a real-world accuracy claim" and "structure-tested, not import-tested in n8n", Work with me + LinkedIn from PROFILE.md)
 - [x] [S7] R docs/COMPLIANCE.md (GDPR basis, data flows, SCC paragraph, AI Act minimal risk + Art. 50, GoBD, DATEV terms, Anthropic terms)
-- [ ] [S7] R security-auditor final sign-off in docs/SECURITY.md; commit
+- [x] [S7] R security-auditor final sign-off in docs/SECURITY.md; commit
 
 ### Step 8: Review, DoD, retro
-- [ ] [S8] R /code-review or a read-only subagent on `git diff <scaffold>..HEAD`; fix/log
-- [ ] [S8] R Check F3 DoD; final docs/BUDGET.md
-- [ ] [S8] R docs/RETRO.md + ../program/LESSONS.md; commit; stop
+- [x] [S8] R /code-review or a read-only subagent on `git diff <scaffold>..HEAD`; fix/log
+- [x] [S8] R Check F3 DoD; final docs/BUDGET.md
+- [x] [S8] R docs/RETRO.md + ../program/LESSONS.md; commit; stop

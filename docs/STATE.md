@@ -1,4 +1,4 @@
 # STATE
-- Step: 7 (final security sign-off running) / 8 (code review running)
-- Last commit: docs: README, demo screenshots ... (b2bc078)
-- Next: fix/log review findings, DoD check, BUDGET final, RETRO, LESSONS
+- Step: 8 done (definition of done met)
+- Last commit: chore: definition of done, budget, retro
+- Next: nothing (build complete). Optional: GIF, Playwright e2e in CI, live-mode test with a key.

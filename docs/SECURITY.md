@@ -34,4 +34,26 @@ Result: 2 high, 3 medium and 4 low findings. Secrets handling and the XML parser
      invented placeholders stay literal and visible to the reviewing human.
 
 ## Final sign-off (Step 7)
-(pending)
+Run by the project `security-auditor` agent (registered by then), read-only, on the code at b2bc078.
+- It verified that the Step-4 fixes H1, H2, M1, M3, M4, L1, L3 and L4 are present.
+- M2 and L2 were partly fixed; it raised 6 notes.
+
+| # | Sev | Finding | Status | Commit |
+|---|---|---|---|---|
+| N1 | med | no anti-framing headers → a remote page could frame the desk and trick a click (clickjacking) | **Fixed.** `Content-Security-Policy: frame-ancestors 'none'`, `X-Frame-Options: DENY`. | 0bed515 |
+| N2 | med | invoice line id / rule messages with invoice values outside the data block | **Fixed.** Outside the block only rule IDs and diff kinds remain; all messages and values are inside, escaped. | 0dd52ca |
+| N3 | low | body limit trusted Content-Length; proxy unbounded | **Fixed.** POST/PUT need a numeric Content-Length (411/400); the proxy caps bodies at 1 MB. | 0bed515 |
+| N4 | low | `testserver` in the production host allowlist | **Fixed.** Added only by the test settings. | 0bed515 |
+| N5 | low | UI secret world-readable (0644) | **Fixed.** 0600; in compose the UI container runs as the API's uid. The whole data volume is still mounted read-only into the UI (accepted: same trust domain, documented). | 0bed515 |
+| N6 | note | draft could change between review and approve | **Fixed.** Approve tokens are bound to a hash of recipient + subject + body. | 0dd52ca |
+
+The Step-8 code review (D26) also raised security-relevant items, all fixed in 0dd52ca:
+- IBAN and supplier cross-check against master data (payment-diversion signal);
+- the token flow for n8n/MCP (a UI action issues a one-time token);
+- finding 9: forgeable `Sec-Fetch-Site`/`Origin` from non-browser local clients. This is covered by accepted residual risk 1, and the docs are reworded so they no longer overstate it.
+
+**Sign-off: SIGN-OFF WITH NOTES** (auditor verdict). All notes above are fixed. The accepted residual risks 1–3 remain:
+- a single-user local tool with the OS account as the trust boundary;
+- sole-trader names in company names;
+- no placeholder-provenance flag.
+Re-tested after the fixes: 171 offline tests pass, and the compose smoke test re-run is recorded in BUDGET.md.
