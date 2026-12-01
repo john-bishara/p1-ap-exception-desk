@@ -94,13 +94,20 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.settings = s
     # DNS-rebinding guard: only local / compose host names are served.
     app.add_middleware(
-        TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1", "[::1]", "api", "testserver"]
+        TrustedHostMiddleware,
+        allowed_hosts=["localhost", "127.0.0.1", "[::1]", "api", *s.extra_allowed_hosts],
     )
 
     @app.middleware("http")
     async def body_limit(request: Request, call_next: Any) -> Any:
-        if int(request.headers.get("content-length") or 0) > MAX_BODY:
-            return JSONResponse({"detail": "request body too large"}, status_code=413)
+        if request.method in ("POST", "PUT"):
+            length = request.headers.get("content-length")
+            if length is None:  # chunked uploads would bypass the size check
+                return JSONResponse({"detail": "Content-Length required"}, status_code=411)
+            if not length.isdigit():
+                return JSONResponse({"detail": "invalid Content-Length"}, status_code=400)
+            if int(length) > MAX_BODY:
+                return JSONResponse({"detail": "request body too large"}, status_code=413)
         return await call_next(request)
 
     def desk() -> Desk:
@@ -161,7 +168,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if body.action not in ACTIONS:
             raise ValueError("unknown action")
         _check_id(body.target_id)
-        return {"token": d.approvals.issue(body.action, body.target_id), "ttl_s": s.token_ttl_s}
+        return {"token": d.issue_token(body.action, body.target_id), "ttl_s": s.token_ttl_s}
 
     @app.post("/api/drafts/{draft_id}/approve")
     @_errors

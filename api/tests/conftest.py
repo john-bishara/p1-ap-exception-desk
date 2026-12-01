@@ -26,6 +26,7 @@ def settings(tmp_path: Path) -> Settings:
     s.outbox_dir = tmp_path / "outbox"
     s.fixtures_dir = FIXTURES
     s.config_dir = REPO_ROOT / "config"
+    s.extra_allowed_hosts = ["testserver"]  # TestClient default host; production never allows it
     return s
 
 

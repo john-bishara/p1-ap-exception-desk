@@ -11,6 +11,7 @@ import { allowedHosts, isSameOriginClick } from "@/lib/proxy-guard";
 
 export const dynamic = "force-dynamic";
 
+const MAX_BODY = 1_000_000;
 const FORWARD_REQ = ["content-type", "x-approval-token"];
 const FORWARD_RES = ["content-type", "content-disposition", "x-booking-lines", "x-format-note"];
 
@@ -52,7 +53,11 @@ async function proxy(req: NextRequest, ctx: { params: Promise<{ path: string[] }
     headers.set("x-desk-ui-secret", secret);
   }
   const init: RequestInit = { method: req.method, headers, cache: "no-store", redirect: "manual" };
-  if (req.method !== "GET" && req.method !== "HEAD") init.body = await req.arrayBuffer();
+  if (req.method !== "GET" && req.method !== "HEAD") {
+    const body = await req.arrayBuffer();
+    if (body.byteLength > MAX_BODY) return Response.json({ detail: "request body too large" }, { status: 413 });
+    init.body = body;
+  }
   let upstream: Response;
   try {
     upstream = await fetch(url, init);

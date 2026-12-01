@@ -26,7 +26,9 @@ def test_reingest_of_changed_invoice_revokes_release(settings: Settings, tmp_pat
         c.post("/api/invoices/RE-2026-1111/release", headers={"X-Approval-Token": t})
         assert c.get("/api/invoices/RE-2026-1111").json()["export_status"] == "exportable"
         f = settings.fixtures_dir / "invoices" / "RE-2026-1111.xml"
-        f.write_text(f.read_text(encoding="utf-8").replace("Wellendichtring", "Wellendichtring XL"), encoding="utf-8")
+        f.write_text(
+            f.read_text(encoding="utf-8").replace("Wellendichtring", "Wellendichtring XL"), encoding="utf-8"
+        )
         c.post("/api/invoices/ingest", json={"batch": "demo"})
         assert c.get("/api/invoices/RE-2026-1111").json()["export_status"] == "held: not exported"
 
@@ -35,7 +37,8 @@ def test_bad_file_does_not_abort_batch(settings: Settings, tmp_path: Path) -> No
     settings.fixtures_dir = _copy_fixtures(tmp_path)
     (settings.fixtures_dir / "invoices" / "broken.xml").write_text("<not-xml", encoding="utf-8")
     (settings.fixtures_dir / "invoices" / "xxe.xml").write_text(
-        '<?xml version="1.0"?><!DOCTYPE x [<!ENTITY e SYSTEM "file:///etc/passwd">]><x>&e;</x>', encoding="utf-8"
+        '<?xml version="1.0"?><!DOCTYPE x [<!ENTITY e SYSTEM "file:///etc/passwd">]><x>&e;</x>',
+        encoding="utf-8",
     )
     with TestClient(create_app(settings)) as c:
         body = c.post("/api/invoices/ingest", json={"batch": "demo"}).json()
@@ -46,7 +49,8 @@ def test_bad_file_does_not_abort_batch(settings: Settings, tmp_path: Path) -> No
 def test_token_issuance_requires_ui_secret(ingested: TestClient) -> None:
     body = {"action": "approve_draft", "target_id": "DR-RE-2026-1103"}
     assert ingested.post("/api/approval-tokens", json=body).status_code == 403
-    assert ingested.post("/api/approval-tokens", json=body, headers={"X-Desk-UI-Secret": "guess"}).status_code == 403  # pragma: allowlist secret
+    wrong = {"X-Desk-UI-Secret": "guess"}  # pragma: allowlist secret
+    assert ingested.post("/api/approval-tokens", json=body, headers=wrong).status_code == 403
     audit = ingested.get("/api/audit").json()
     assert any(a["event"] == "token_issue_denied" for a in audit)
 
@@ -87,7 +91,9 @@ def test_prompt_data_block_cannot_be_closed_by_supplier_text(settings: Settings,
 
 
 def test_outbox_headers_cannot_be_injected(ingested: TestClient, settings: Settings) -> None:
-    r = ingested.put("/api/drafts/DR-RE-2026-1103", json={"body": "x", "subject": "Hi\r\nBcc: evil@example.org"})
+    r = ingested.put(
+        "/api/drafts/DR-RE-2026-1103", json={"body": "x", "subject": "Hi\r\nBcc: evil@example.org"}
+    )
     assert r.status_code == 422
     t = token(ingested, "approve_draft", "DR-RE-2026-1103")
     ingested.post("/api/drafts/DR-RE-2026-1103/approve", headers={"X-Approval-Token": t})

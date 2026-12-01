@@ -28,6 +28,9 @@ class Settings:
     outbox_dir: Path = field(default_factory=lambda: _p("APDESK_OUTBOX_DIR", REPO_ROOT / "outbox"))
     fixtures_dir: Path = field(default_factory=lambda: _p("APDESK_FIXTURES_DIR", REPO_ROOT / "fixtures"))
     config_dir: Path = field(default_factory=lambda: _p("APDESK_CONFIG_DIR", REPO_ROOT / "config"))
+    extra_allowed_hosts: list[str] = field(
+        default_factory=list
+    )  # tests add "testserver"; never in production
     token_ttl_s: int = field(default_factory=lambda: int(os.environ.get("APDESK_TOKEN_TTL_S", "300")))
     live_spend_cap_usd: Decimal = field(
         default_factory=lambda: Decimal(os.environ.get("APDESK_LIVE_SPEND_CAP_USD", "5"))

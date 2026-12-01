@@ -19,6 +19,7 @@ services:
       start_period: 5s
   ui:
     build: ./ui
+    user: "10001:10001"  # same uid as the api user, so the 0600 UI secret is readable
     ports:
       - "127.0.0.1:3001:3001"
     environment:
