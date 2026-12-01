@@ -37,8 +37,8 @@ Tags: `[S<n>]` = step, **R** = required, *O* = optional.
 - [x] [S4] R Run security-auditor; fix each finding (separate commits) or log it in docs/SECURITY.md
 
 ### Step 5: Setup run 2 and architecture check
-- [ ] [S5] R Setup run 2 → docs/setup/run-2.diff; log applied/rejected
-- [ ] [S5] R Compare code ↔ ARCHITECTURE.md; fix + log; commit `docs: architecture check before UI`
+- [x] [S5] R Setup run 2 → docs/setup/run-2.diff; log applied/rejected
+- [x] [S5] R Compare code ↔ ARCHITECTURE.md; fix + log; commit `docs: architecture check before UI`
 
 ### Step 6: UI
 - [ ] [S6] R Next.js UI (frontend-design): mode badge, batch load + counts, exception detail (line diff, rule ID, KI-generiert explanation, redaction preview), draft edit + approve/reject, outbox list ("nothing was sent"), release variance, EXTF export with note, ROI panel (editable, estimates labelled)

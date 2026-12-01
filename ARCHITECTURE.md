@@ -15,17 +15,18 @@ Inbound XRechnung/ZUGFeRD (UBL + CII) and PDF-text invoices go through four stag
 |---|---|
 | `config.py` | Settings from env (flags below). `kontierung.csv`, tolerances, EXTF client config. |
 | `models.py` | Pydantic: `Invoice`, `InvoiceLine`, `VatBreakdown`, `Party`, `RuleFailure`, `LineDiff`, `Classification`, `Draft`. |
-| `parsing/ubl.py`, `parsing/cii.py` | lxml → canonical `Invoice`. Syntax is detected from the root namespace. `defusedxml`-style hardening: no DTD, no entities, no network (lxml `resolve_entities=False, no_network=True`). |
-| `parsing/pdf_text.py` | "PDF invoices" = extracted text + recorded extraction JSON (`fixtures/invoices/pdf/*.json`) → `Invoice`. Offline it reads the recording; live it uses an LLM extraction behind the flag. |
+| `parsing/__init__.py` (`parse_invoice`) | UBL + CII + recorded PDF extraction in one module: lxml → canonical `Invoice`. Syntax is detected from the root namespace. `defusedxml`-style hardening: no DTD, no entities, no network (lxml `resolve_entities=False, no_network=True`). |
+| (same module) | "PDF invoices" = extracted text + recorded extraction JSON (`fixtures/invoices/pdf/*.json`) → `Invoice`, in both modes (D12). |
 | `validation/rules.py` | ≥12 rules, each a pure function `Invoice -> list[RuleFailure]` with a rule ID. |
 | `matching/po_match.py` | Line-level diff against the PO CSV, with tolerances (default price 2 %, quantity 0 units). |
 | `classify.py` | Combines validation and matching into a label (precedence below). |
 | `redact.py` | Deterministic masking: IBAN, email, phone, person names from the `suppliers.csv` contact fields. |
-| `llm/` | `Provider` protocol. `RecordedProvider` reads `fixtures/llm_recordings/<exception_id>.json`. `AnthropicProvider` is live only, uses `claude-sonnet-5-5`, and estimates spend into `docs/BUDGET.md`. Every request is redacted first and appended to `data/llm_requests.jsonl` **before** the lookup or call, in both modes. |
+| `llm.py` | `Provider` protocol. `RecordedProvider` reads `fixtures/llm_recordings/<exception_id>.json`. `AnthropicProvider` is live only, uses `claude-sonnet-5-5`, and estimates spend into `data/live_spend_usd.txt` (cap → `SpendCapReached`). Every request is redacted first and appended to `data/llm_requests.jsonl` **before** the lookup or call, in both modes. |
 | `store.py` | SQLite (`data/apdesk.db`): invoices, exceptions, drafts, approval tokens, audit log. |
+| `desk.py` | Service layer (`Desk`): ingest, explanations/drafts, human actions, outbox, export, per-install UI secret. |
 | `approval.py` | Short-lived approval tokens: random 32 bytes stored hashed, single-use, TTL 300 s, bound to `(action, target_id)`. Rejections are written to the audit log. |
 | `export/extf.py` + `export/datev_columns.py` | EXTF writer. |
-| `api.py` | FastAPI routes (below). |
+| `api.py` | FastAPI routes (below), TrustedHostMiddleware, 1 MB body limit. |
 | `mcp_server.py` | MCP Python SDK (FastMCP, stdio). |
 | `eval/run.py` | Held-out evaluation → `docs/eval/baseline.json`. |
 
@@ -34,7 +35,7 @@ Inbound XRechnung/ZUGFeRD (UBL + CII) and PDF-text invoices go through four stag
 **integrations/n8n/ap_exception_desk.workflow.json**: Manual Trigger → HTTP Request (ingest) → Wait (human approval, resume on webhook) → HTTP Request (export).
 
 **compose.yaml**:
-- Services `api` (8001) and `ui` (3001), each with a healthcheck. `api` uses `python -c urllib…` (no curl in slim); `ui` uses `wget -qO-` (busybox in alpine).
+- Services `api` (127.0.0.1:8001) and `ui` (127.0.0.1:3001); `ui` mounts the data volume read-only to read the UI secret, each with a healthcheck. `api` uses `python -c urllib…` (no curl in slim); `ui` uses `wget -qO-` (busybox in alpine).
 - `fixtures/` and `config/` are mounted `:ro`. Named volume `apdesk-data` holds `data/` and `outbox/`.
 
 ## API routes
@@ -46,11 +47,13 @@ Inbound XRechnung/ZUGFeRD (UBL + CII) and PDF-text invoices go through four stag
 | `GET /api/invoices`, `GET /api/invoices/{id}` | Invoice detail with rule failures, line diffs, export status. |
 | `GET /api/exceptions`, `GET /api/exceptions/{id}` | Explanation (KI-generiert), redaction preview, draft. |
 | `PUT /api/drafts/{id}` | Edit the draft body while status = `draft`. |
-| `POST /api/approval-tokens` | Body `{action, target_id}`. Called by the UI only when a human clicks. Returns a token. |
+| `POST /api/approval-tokens` | Body `{action, target_id}`; requires header `X-Desk-UI-Secret` (per-install secret, injected only by the UI proxy for same-origin clicks). Returns a token. |
 | `POST /api/drafts/{id}/approve` | Requires a valid token. `draft` → `approved_for_send`; writes `outbox/<id>.eml.txt`. The **only** code path to that status. |
 | `POST /api/drafts/{id}/reject` | Requires a token. `draft` → `rejected`. |
 | `POST /api/invoices/{id}/release` | Requires a token. A human accepts a **PO variance** invoice for export ("approved invoice"). Validation errors can't be released. |
 | `GET /api/export/extf?month=YYYY-MM` | Clean + released invoices of that month → `EXTF_<YYYYMM><timestamp digits>.csv`. Requires a token when called via MCP. In the UI the human click issues one. |
+| `GET /api/outbox` | Approved drafts written to `outbox/` (`sent: false`, "nothing was sent"). |
+| `GET /api/audit` | Audit log (token issued/accepted/rejected/denied, approvals, releases, exports). |
 | `GET /api/roi` | Defaults + formula (the UI recomputes client-side). |
 
 ## MCP server
@@ -114,10 +117,10 @@ Inbound XRechnung/ZUGFeRD (UBL + CII) and PDF-text invoices go through four stag
 - **UI/README note:** "follows DATEV's published format; not DATEV-certified". No DATEV logo.
 
 ## Config flags (env)
-`APDESK_MODE=offline|live` (default offline; live needs `ANTHROPIC_API_KEY`), `APDESK_PRICE_TOLERANCE_PCT=2`, `APDESK_QTY_TOLERANCE=0`, `APDESK_DATA_DIR=./data`, `APDESK_OUTBOX_DIR=./outbox`, `APDESK_FIXTURES_DIR=./fixtures`, `APDESK_CONFIG_DIR=./config`, `APDESK_TOKEN_TTL_S=300`, `APDESK_LIVE_SPEND_CAP_USD=5`, `API_URL` (UI proxy target), `APDESK_API_URL` (MCP → API).
+`APDESK_MODE=offline|live` (default offline; live needs `ANTHROPIC_API_KEY`), `APDESK_PRICE_TOLERANCE_PCT=2`, `APDESK_QTY_TOLERANCE=0`, `APDESK_DATA_DIR=./data`, `APDESK_OUTBOX_DIR=./outbox`, `APDESK_FIXTURES_DIR=./fixtures`, `APDESK_CONFIG_DIR=./config`, `APDESK_TOKEN_TTL_S=300`, `APDESK_LIVE_SPEND_CAP_USD=5`, `API_URL` (UI proxy target), `APDESK_API_URL` (MCP → API, local hosts only), `APDESK_UI_SECRET_FILE` (UI proxy: path of `data/ui_secret`), `UI_ALLOWED_HOSTS` (UI proxy host allowlist, default `localhost:3001,127.0.0.1:3001`).
 
 ## Ports
-api 8001, ui 3001 (Docker and demo-local alike). CORS is off; the UI goes through its proxy.
+api 8001, ui 3001 (Docker and demo-local alike), both bound to 127.0.0.1 only. CORS is off; the UI goes through its proxy.
 
 ## Commands (single lines, Git Bash, from repo root)
 | Name | Command |
@@ -155,6 +158,15 @@ The pre-commit hook (`.githooks/pre-commit`, `core.hooksPath`) runs **only** the
 - D17 (Step 4): the project subagent `security-auditor` was created mid-session, so it is not loadable as a typed agent in this session; its exact brief ran on a read-only general-purpose subagent. Fallback per TOOLS.md spirit.
 - D18 (Step 4): approval-token issuance now needs the per-install UI secret (`data/ui_secret`), which only the UI proxy injects for same-origin browser POSTs. compose shares it read-only with the UI via the data volume (`APDESK_UI_SECRET_FILE`). Ports bound to 127.0.0.1. API has TrustedHostMiddleware and a 1 MB body limit. New ingest response field `file_errors`.
 - D19 (Step 4): first `test-docker` run passed (7m53s, before the Step-4 compose changes); re-run after Step 4.
+- D20 (Step 5, architecture check): the doc was out of date and is now aligned with the code:
+  - parsing is one module, not ubl/cii/pdf files;
+  - `llm.py` and `desk.py` are added;
+  - the live spend file is `data/`;
+  - routes `/api/outbox` and `/api/audit` are added;
+  - the token route needs the UI secret;
+  - flags `APDESK_UI_SECRET_FILE` and `UI_ALLOWED_HOSTS` are added;
+  - ports bind to loopback.
+  No code changed in this step.
 - D2 (Step 1): UI scaffolded with `create-next-app@15` (next 15.5.29); `build` uses webpack (no `--turbopack`) for a predictable standalone output. UI unit tests use vitest 3.
 
 ## Setup run 1
@@ -167,4 +179,10 @@ Proposals saved in docs/setup/run-1.diff.
 - REJECTED P5 (test-writer subagent): the builder writes the tests (Step 2) and a dedicated fresh subagent writes the held-out fixtures; a generic test writer blurs that separation.
 
 ## Setup run 2
-(filled in Step 5)
+Proposals saved in docs/setup/run-2.diff.
+- APPLIED P1 `.mcp.json` registering the project's own MCP server: new file, command = recorded `mcp` command, no permissions granted (write tools still need human-issued tokens).
+- REJECTED P2 (ruff-format-on-edit hook): CPU cost on every edit; format runs before commits instead.
+- REJECTED P3 (`extf-check` skill): duplicates the recorded `eval`/`test-offline` commands.
+- REJECTED P4 (`ui-reviewer` subagent): Step 7 already covers UI review via the Playwright MCP + frontend-design; no new gate.
+- REJECTED P5 (permission allowlist): changing permissions is the user's call (the classifier denied it in run 1).
+- Hook/allowlist check: the only hook is `.githooks/pre-commit` = recorded `secret-scan` command, never tests. No allowlist entries exist.

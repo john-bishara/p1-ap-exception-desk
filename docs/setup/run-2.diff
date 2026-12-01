@@ -1,0 +1,41 @@
+# Setup run 2 — claude-code-setup:claude-automation-recommender proposals (saved before applying)
+# Codebase now: FastAPI api/ (apdesk), custom MCP server, Next.js ui/, Docker compose, n8n export.
+# P1 MCP: register the project's own MCP server (apdesk) in .mcp.json using the recorded `mcp` command
+# P2 PostToolUse hook: `ruff format` on every .py Edit/Write
+# P3 Skill `extf-check` (user-invocable): run eval + EXTF tests
+# P4 Subagent `ui-reviewer` (accessibility review of ui/)
+# P5 Permission allowlist for the recorded commands (.claude/settings.json)
+
+--- /dev/null
++++ b/.mcp.json   (P1)
++{
++  "mcpServers": {
++    "apdesk": {
++      "command": "uv",
++      "args": ["run", "--project", "api", "python", "-m", "apdesk.mcp_server"],
++      "env": { "APDESK_API_URL": "http://localhost:8001" }
++    }
++  }
++}
+--- /dev/null
++++ b/.claude/settings.json   (P2, proposed)
++{ "hooks": { "PostToolUse": [ { "matcher": "Edit|Write", "hooks": [ { "type": "command",
++   "command": "uv run --project api python -m ruff format api" } ] } ] } }
+--- /dev/null
++++ b/.claude/skills/extf-check/SKILL.md   (P3, proposed)
++---
++name: extf-check
++description: Run the eval and EXTF export tests
++disable-model-invocation: true
++---
++Run `uv run --project api python -m apdesk.eval.run` and `uv run --project api python -m pytest api/tests -q -k extf`.
+--- /dev/null
++++ b/.claude/agents/ui-reviewer.md   (P4, proposed)
++---
++name: ui-reviewer
++description: Accessibility and layout review of ui/
++tools: Read, Grep, Glob
++---
+--- /dev/null
++++ b/.claude/settings.json   (P5, proposed)
++{ "permissions": { "allow": [ "Bash(uv run --project api python -m pytest:*)", "..." ] } }

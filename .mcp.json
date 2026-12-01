@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "apdesk": {
+      "command": "uv",
+      "args": ["run", "--project", "api", "python", "-m", "apdesk.mcp_server"],
+      "env": { "APDESK_API_URL": "http://localhost:8001" }
+    }
+  }
+}
