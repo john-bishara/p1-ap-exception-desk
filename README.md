@@ -33,6 +33,8 @@ the Steuerberater.
 ![62-second walkthrough of the demo script](docs/media/demo-960.gif)
 
 Full resolution: [`docs/media/demo-1440.mp4`](docs/media/demo-1440.mp4) (62 s, offline mode, recorded from `docker compose up --build`).
+The recording, and screenshots 03 and 04, show the **earlier build**: its offline texts were hand-written
+and wrongly labelled KI-generiert. Screenshots 01, 02 and 05 show the current build with recorded model output.
 
 | Desktop (1440 px) | Mobile (390 px) |
 |---|---|
