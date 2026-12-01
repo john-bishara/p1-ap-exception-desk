@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import shutil
 from dataclasses import dataclass, field
 from decimal import Decimal
 from pathlib import Path
@@ -35,10 +36,18 @@ class Settings:
     live_spend_cap_usd: Decimal = field(
         default_factory=lambda: Decimal(os.environ.get("APDESK_LIVE_SPEND_CAP_USD", "5"))
     )
+    # APDESK_MODE=claude-cli: local Claude Code CLI on the developer's own subscription (testing only).
+    cli_model: str = field(default_factory=lambda: os.environ.get("APDESK_CLI_MODEL", "claude-sonnet-5-5"))
+    cli_timeout_s: int = field(default_factory=lambda: int(os.environ.get("APDESK_CLI_TIMEOUT_S", "180")))
+    cli_max_budget_usd: Decimal = field(
+        default_factory=lambda: Decimal(os.environ.get("APDESK_CLI_MAX_BUDGET_USD", "0.50"))
+    )
 
     @property
     def effective_mode(self) -> str:
-        """Live only when requested AND a key is present; otherwise offline."""
+        """live: requested AND a key is present. claude-cli: requested AND the CLI is on PATH. Else offline."""
         if self.mode == "live" and os.environ.get("ANTHROPIC_API_KEY"):
             return "live"
+        if self.mode == "claude-cli" and shutil.which("claude"):
+            return "claude-cli"
         return "offline"

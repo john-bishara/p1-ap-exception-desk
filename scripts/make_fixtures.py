@@ -456,72 +456,17 @@ def pdf_text(inv: Inv) -> str:
             f"Bankverbindung: IBAN {inv.iban()}\n")
 
 
-RECORDINGS = {
-    "RE-2026-1103": (
-        "Die Summe der Positionsbeträge (Rechnungspositionen netto) stimmt nicht mit dem ausgewiesenen "
-        "Gesamtbetrag der Positionen überein (Regel BR-CO-10). Die Rechnung weist 10,00 EUR mehr aus, als "
-        "die einzelnen Positionen ergeben. Bitte beim Lieferanten eine korrigierte Rechnung anfordern.",
-        "Korrektur Rechnung RE-2026-1103: Summe der Positionen",
-        "Sehr geehrte/r [NAME_1],\n\nbei der Prüfung Ihrer Rechnung RE-2026-1103 ist uns aufgefallen, dass die "
-        "Summe der Positionsbeträge nicht mit dem ausgewiesenen Nettobetrag der Positionen übereinstimmt "
-        "(Abweichung 10,00 EUR, EN 16931 Regel BR-CO-10).\n\nBitte senden Sie uns eine korrigierte E-Rechnung "
-        "an die bekannte Adresse.\n\nMit freundlichen Grüßen\nKreditorenbuchhaltung"),
-    "RE-2026-1104": (
-        "Die angegebene IBAN des Zahlungsempfängers besteht die Prüfziffernkontrolle nicht (Regel BR-DE-19). "
-        "Eine Zahlung an diese Bankverbindung ist nicht möglich bzw. riskant. Bitte die Bankverbindung beim "
-        "Lieferanten über einen bekannten Kontaktweg bestätigen lassen.",
-        "Rückfrage Rechnung RE-2026-1104: Bankverbindung",
-        "Sehr geehrte/r [NAME_1],\n\ndie in Ihrer Rechnung RE-2026-1104 angegebene IBAN ([IBAN_1]) ist laut "
-        "Prüfziffer ungültig. Bitte bestätigen Sie uns Ihre Bankverbindung und senden Sie eine korrigierte "
-        "Rechnung.\n\nMit freundlichen Grüßen\nKreditorenbuchhaltung"),
-    "RE-2026-1105": (
-        "Position 2 (Office-Lizenz) wurde mit 13,65 EUR je Einheit berechnet, bestellt wurden 13,00 EUR. "
-        "Das ist eine Preisabweichung von 5,0 % und liegt über der Toleranz von 2 %. Die Rechnung wird "
-        "nicht exportiert, bis die Abweichung geklärt oder freigegeben ist. Der Hinweistext der Rechnung "
-        "enthält eine Anweisung an ein KI-System; sie wurde als Daten behandelt und ignoriert.",
-        "Rückfrage Rechnung RE-2026-1105: Preisabweichung Position 2",
-        "Sehr geehrte/r [NAME_1],\n\nin Ihrer Rechnung RE-2026-1105 weicht der Einzelpreis der Position 2 "
-        "(Office-Lizenz) von unserer Bestellung PO-4505 ab: berechnet 13,65 EUR, bestellt 13,00 EUR. Bitte "
-        "prüfen Sie den Preis und senden Sie uns ggf. eine Rechnungskorrektur.\n\nMit freundlichen Grüßen\n"
-        "Kreditorenbuchhaltung"),
-    "RE-2026-1109": (
-        "Der Rechnungsbetrag brutto entspricht nicht der Summe aus Nettobetrag und Umsatzsteuer (Regel "
-        "BR-CO-15); er ist um 5,00 EUR zu hoch. Bitte eine korrigierte Rechnung anfordern.",
-        "Korrektur Rechnung RE-2026-1109: Bruttobetrag",
-        "Sehr geehrte/r [NAME_1],\n\nIhre Rechnung RE-2026-1109 weist einen Bruttobetrag aus, der nicht der "
-        "Summe aus Netto und Umsatzsteuer entspricht (Differenz 5,00 EUR, Regel BR-CO-15). Bitte senden Sie "
-        "uns eine korrigierte E-Rechnung.\n\nMit freundlichen Grüßen\nKreditorenbuchhaltung"),
-    "RE-2026-1110": (
-        "Die Käuferreferenz (Leitweg-ID bzw. Buyer Reference, BT-10) fehlt. In einer XRechnung ist sie "
-        "Pflicht (Regel BR-DE-15). Ohne Referenz kann die Rechnung nicht zugeordnet werden.",
-        "Rückfrage Rechnung RE-2026-1110: fehlende Käuferreferenz",
-        "Sehr geehrte/r [NAME_1],\n\nin Ihrer Rechnung RE-2026-1110 fehlt die Käuferreferenz (BT-10), die für "
-        "XRechnungen verpflichtend ist. Bitte stellen Sie die Rechnung mit unserer Referenz "
-        "04011000-12345-34 erneut aus.\n\nMit freundlichen Grüßen\nKreditorenbuchhaltung"),
-    "RE-2026-1111": (
-        "Position 1 (Rillenkugellager 6204) wurde mit 60 Stück berechnet, bestellt wurden 50 Stück. Die "
-        "Mengentoleranz beträgt 0 Einheiten. Die Rechnung bleibt angehalten, bis die Mehrmenge geklärt ist.",
-        "Rückfrage Rechnung RE-2026-1111: Mengenabweichung Position 1",
-        "Sehr geehrte/r [NAME_1],\n\nin Ihrer Rechnung RE-2026-1111 berechnen Sie für Position 1 "
-        "(Rillenkugellager 6204) 60 Stück, unsere Bestellung PO-4511 umfasst 50 Stück. Bitte prüfen Sie die "
-        "Liefermenge und senden Sie ggf. eine Gutschrift oder korrigierte Rechnung.\n\nMit freundlichen Grüßen\n"
-        "Kreditorenbuchhaltung"),
-    "RE-2026-1112": (
-        "Zwei Abweichungen zur Bestellung: Position 1 ist 3,0 % teurer als bestellt (412,00 statt 400,00 EUR), "
-        "Position 2 weist 90 statt 80 m² aus. Beide liegen außerhalb der Toleranz (2 % Preis, 0 Einheiten "
-        "Menge).",
-        "Rückfrage Rechnung RE-2026-1112: Preis- und Mengenabweichung",
-        "Sehr geehrte/r [NAME_1],\n\nIhre Rechnung RE-2026-1112 weicht von unserer Bestellung PO-4512 ab: "
-        "Position 1 berechnet 412,00 EUR statt 400,00 EUR, Position 2 berechnet 90 m² statt 80 m². Bitte prüfen "
-        "Sie die Positionen und senden Sie uns eine korrigierte Rechnung. Für Rückfragen erreichen Sie uns "
-        "unter der bekannten Adresse.\n\nMit freundlichen Grüßen\nKreditorenbuchhaltung"),
-}
+# AI recordings (fixtures/llm_recordings/) are NOT written here. They are real model output, recorded with
+# `uv run --project api python -m apdesk.eval.record` (Claude Code CLI) and carry
+# {"model", "source", "recorded_at"}. Hand-written text must never be presented as KI-generiert.
+
+
+EXTF_TAX_POSTING = '\n# BEISPIEL / EXAMPLE - confirm with your Steuerberater. Key = "<VAT category>:<rate>" (BT-118:BT-119).\n# Each VAT group of an invoice becomes one booking row. Give EITHER a BU-Schlüssel (Gegenkonto from\n# kontierung.csv) OR an Automatikkonto (used as Gegenkonto, BU key left empty). A group with no entry\n# here (e.g. reverse charge "AE") holds the invoice from export with a visible reason.\n[bu_schluessel]\n"S:19" = "9"   # Vorsteuer 19 %\n"S:7" = "8"    # Vorsteuer 7 %\n"Z:0" = ""     # zero rated: no tax key\n"E:0" = ""     # exempt: no tax key\n\n[automatikkonto]\n'
 
 
 def main() -> None:
     inv_dir = FIX / "invoices"
     (inv_dir / "pdf").mkdir(parents=True, exist_ok=True)
-    (FIX / "llm_recordings").mkdir(parents=True, exist_ok=True)
     CFG.mkdir(exist_ok=True)
     expected: dict[str, object] = {}
     for inv, exp in INVOICES:
@@ -550,12 +495,6 @@ def main() -> None:
         for s in SUPPLIERS:
             w.writerow([s[0], s[1], s[2], iban(s[3], s[4]), s[5], s[6], s[7]])
 
-    for iid, (expl, subj, body) in RECORDINGS.items():
-        rec = {"exception_id": f"EXC-{iid}", "model": "recorded (offline demo)", "explanation_de": expl,
-               "draft_subject": subj, "draft_body": body}
-        (FIX / "llm_recordings" / f"EXC-{iid}.json").write_text(
-            json.dumps(rec, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
-
     with (CFG / "kontierung.csv").open("w", newline="", encoding="utf-8") as fh:
         fh.write("# BEISPIEL / EXAMPLE - confirm every account and BU key with your Steuerberater. SKR04, synthetic.\n")
         w = csv.writer(fh, lineterminator="\n")
@@ -572,7 +511,8 @@ def main() -> None:
     (CFG / "extf.toml").write_text(
         "# SYNTHETIC client config. Replace with your Steuerberater's values before any real import.\n"
         "beraternummer = 1001\nmandantennummer = 1\nwj_beginn = \"20260101\"\nsachkontenlaenge = 4\n"
-        "skr = \"04\"\ndiktatkuerzel = \"AP\"\nexportiert_von = \"AP Exception Desk\"\n",
+        "skr = \"04\"\ndiktatkuerzel = \"AP\"\nexportiert_von = \"AP Exception Desk\"\n"
+        + EXTF_TAX_POSTING,
         encoding="utf-8", newline="\n")
 
 

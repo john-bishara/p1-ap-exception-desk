@@ -84,7 +84,7 @@ class _Server:
 
         @self.mcp.tool()
         def get_exception(exception_id: str) -> dict[str, Any]:
-            """Get one exception with its KI-generiert explanation and draft. Read-only."""
+            """Get one exception with its explanation and draft (ai_label says whether a model wrote it). Read-only."""
             return t.get_exception(exception_id)
 
         @self.mcp.tool()

@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { allowedHosts, isSameOriginClick } from "./proxy-guard.ts";
-import { DIFF_KIND_TEXT, diffKindText, fileErrorSummary } from "./labels.ts";
+import { DIFF_KIND_TEXT, diffKindText, fileErrorSummary, modeBadgeText } from "./labels.ts";
 import { ROI_DEFAULTS, monthlySaving } from "./roi.ts";
 
 const close = (a: number, b: number) => assert.ok(Math.abs(a - b) < 1e-9, `${a} != ${b}`);
@@ -47,5 +47,13 @@ describe("file errors", () => {
     const e = { batch: "demo", file: "x.xml", error: "InvoiceParseError" };
     assert.equal(fileErrorSummary([e]), "1 file could not be processed and is not in the queue.");
     assert.equal(fileErrorSummary([e, e]), "2 files could not be processed and are not in the queue.");
+  });
+});
+
+describe("mode badge", () => {
+  it("names all three modes", () => {
+    assert.equal(modeBadgeText("offline"), "OFFLINE (recorded AI)");
+    assert.equal(modeBadgeText("live"), "LIVE (Claude API)");
+    assert.equal(modeBadgeText("claude-cli"), "LOCAL TEST (Claude Code CLI)");
   });
 });

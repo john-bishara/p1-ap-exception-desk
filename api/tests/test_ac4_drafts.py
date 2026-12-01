@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import socket
 from pathlib import Path
 
@@ -17,8 +18,14 @@ N_EXC = sum(1 for v in EXPECTED.values() if v["label"] != "clean")
 def test_each_exception_has_explanation_and_draft(ingested: TestClient) -> None:
     exc = ingested.get("/api/exceptions").json()
     assert len(exc) == N_EXC
+    recordings = REPO_ROOT / "fixtures" / "llm_recordings"
     for e in exc:
-        assert e["ai_generated"] is True and e["ai_label"] == "KI-generiert"
+        rec = recordings / f"{e['id']}.json"
+        from_model = (
+            rec.is_file() and json.loads(rec.read_text(encoding="utf-8")).get("source") == "claude-code-cli"
+        )
+        assert e["ai_generated"] is from_model
+        assert (e["ai_label"] == "KI-generiert") is from_model
         assert e["explanation_de"] and e["draft"]["body"]
         assert e["draft"]["status"] == "draft"
 

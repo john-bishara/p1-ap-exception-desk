@@ -436,9 +436,17 @@ class Desk:
             )
             return
         self.store.execute(
-            "INSERT INTO exceptions (id, invoice_id, explanation_de, redaction_preview, ai_source)"
-            " VALUES (?,?,?,?,?)",
-            (exc_id, iid, reidentify(out.explanation_de, ai.mapping), ai.redacted_prompt, out.source),
+            "INSERT INTO exceptions (id, invoice_id, explanation_de, redaction_preview, ai_source, ai_generated,"
+            " model) VALUES (?,?,?,?,?,?,?)",
+            (
+                exc_id,
+                iid,
+                reidentify(out.explanation_de, ai.mapping),
+                ai.redacted_prompt,
+                out.source,
+                int(out.ai_generated),
+                out.model,
+            ),
         )
         self.store.execute(
             "INSERT INTO drafts (id, exception_id, status, recipient, subject, body, updated_at)"
@@ -552,30 +560,35 @@ class Desk:
             "export_status": inv["export_status"],
             "explanation_de": e["explanation_de"],
             "redaction_preview": e["redaction_preview"],
-            "ai_generated": True,
-            "ai_label": "KI-generiert",
+            "ai_generated": bool(e["ai_generated"]),
+            "ai_label": ai_label(bool(e["ai_generated"]), e["ai_source"]),
             "ai_source": e["ai_source"],
+            "ai_model": e["model"],
             "ai_status": "pending" if e["ai_source"] == PENDING else "done",
-            "draft": self._draft_view(d) if d else None,
+            "draft": self._draft_view(d, bool(e["ai_generated"]), e["ai_source"]) if d else None,
         }
 
     @staticmethod
-    def _draft_view(d: dict[str, Any]) -> dict[str, Any]:
+    def _draft_view(d: dict[str, Any], ai_generated: bool, ai_source: str) -> dict[str, Any]:
         return {
             "id": d["id"],
             "status": d["status"],
             "recipient": d["recipient"],
             "subject": d["subject"],
             "body": d["body"],
-            "ai_generated": True,
-            "ai_label": "KI-generiert",
+            "ai_generated": ai_generated,
+            "ai_label": ai_label(ai_generated, ai_source),
         }
 
     def draft(self, draft_id: str) -> dict[str, Any]:
-        d = self.store.one("SELECT * FROM drafts WHERE id = ?", (draft_id,))
+        d = self.store.one(
+            "SELECT d.*, e.ai_generated AS e_ai, e.ai_source AS e_src FROM drafts d"
+            " LEFT JOIN exceptions e ON e.id = d.exception_id WHERE d.id = ?",
+            (draft_id,),
+        )
         if not d:
             raise NotFound(draft_id)
-        return self._draft_view(d)
+        return self._draft_view(d, bool(d["e_ai"]), d["e_src"] or "")
 
     # ------------------------------------------------------------ human actions
     def edit_draft(self, draft_id: str, body: str, subject: str | None) -> dict[str, Any]:
@@ -614,7 +627,7 @@ class Desk:
         out = self.s.outbox_dir / f"{draft_id}.eml.txt"
         out.write_text(
             "X-AP-Desk-Status: approved_for_send - NOT SENT. A human must send this from their own mail client.\n"
-            "X-AP-Desk-Content: KI-generiert, von einem Menschen geprüft und freigegeben\n"
+            f"X-AP-Desk-Content: {d['ai_label']}, von einem Menschen geprüft und freigegeben\n"
             f"To: {_one_line(d['recipient'] or '(Empfänger manuell eintragen)')}\n"
             f"Subject: {_one_line(d['subject'])}\n\n{d['body']}\n",
             encoding="utf-8",
@@ -672,6 +685,15 @@ class Desk:
         name, data, n = build_extf(items, month, client, kont)
         self.store.audit("extf_exported", "export_extf", month, f"{name} ({n} lines; {NOTE})")
         return name, data, n
+
+
+def ai_label(ai_generated: bool, ai_source: str) -> str:
+    """EU AI Act Art. 50 label: only text a model produced is called KI-generiert."""
+    if ai_generated:
+        return "KI-generiert"
+    if ai_source == PENDING:
+        return "KI-Erklärung ausstehend"
+    return "Textvorlage (nicht KI-generiert)"
 
 
 def valid_id(value: str) -> bool:

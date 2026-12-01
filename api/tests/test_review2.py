@@ -13,7 +13,7 @@ from fastapi.testclient import TestClient
 from apdesk.config import REPO_ROOT, Settings
 from apdesk.desk import Desk, valid_id
 from apdesk.export.extf import build_extf, export_hold_reason, load_client_config, load_kontierung
-from apdesk.llm import LlmOutput
+from apdesk.llm import LlmOutput, RecordedProvider
 from apdesk.matching.po_match import PoLine, load_pos, match
 from apdesk.models import Invoice, InvoiceLine
 from apdesk.parsing import parse_invoice
@@ -424,3 +424,52 @@ def test_view_and_export_agree_on_credit_notes(tmp_path: Path, settings: Setting
     _, _, n = desk.export_extf("2026-11", desk.issue_token("export_extf", "2026-11"))
     assert n == 0
     assert view["export_status"] != "exportable" and view["export_hold_reason"]
+
+
+# ---------------------------------------------------------------- finding 12: AI label follows the real source
+def test_template_fallback_is_not_labelled_ai(tmp_path: Path, settings: Settings) -> None:
+    settings.fixtures_dir = tmp_path / "fx"
+    shutil.copytree(FIXTURES, settings.fixtures_dir, ignore=shutil.ignore_patterns("kosit", "heldout"))
+    shutil.rmtree(settings.fixtures_dir / "llm_recordings")
+    desk = Desk(settings)
+    desk.ingest("demo")
+    e = desk.exception("EXC-RE-2026-1105")
+    assert e["ai_source"] == "template"
+    assert e["ai_generated"] is False and e["ai_label"] != "KI-generiert"
+    assert e["draft"]["ai_generated"] is False and e["draft"]["ai_label"] != "KI-generiert"
+
+
+def test_hand_written_recording_is_not_labelled_ai(tmp_path: Path) -> None:
+    (tmp_path / "EXC-X.json").write_text(
+        json.dumps(
+            {
+                "model": "recorded (offline demo)",
+                "explanation_de": "a",
+                "draft_subject": "b",
+                "draft_body": "c",
+            }
+        ),
+        encoding="utf-8",
+    )
+    out = RecordedProvider(tmp_path).generate("EXC-X", "p")
+    assert out.ai_generated is False
+
+
+def test_model_recording_is_labelled_ai_with_its_model(tmp_path: Path) -> None:
+    rec = {"model": "claude-sonnet-5-5", "source": "claude-code-cli", "recorded_at": "2026-12-01"}
+    rec |= {"explanation_de": "a", "draft_subject": "b", "draft_body": "c"}
+    (tmp_path / "EXC-X.json").write_text(json.dumps(rec), encoding="utf-8")
+    out = RecordedProvider(tmp_path).generate("EXC-X", "p")
+    assert out.ai_generated is True and out.model == "claude-sonnet-5-5"
+
+
+def test_outbox_header_uses_the_real_label(tmp_path: Path, settings: Settings) -> None:
+    settings.fixtures_dir = tmp_path / "fx"
+    shutil.copytree(FIXTURES, settings.fixtures_dir, ignore=shutil.ignore_patterns("kosit", "heldout"))
+    shutil.rmtree(settings.fixtures_dir / "llm_recordings")
+    desk = Desk(settings)
+    desk.ingest("demo")
+    d = desk.draft("DR-RE-2026-1105")
+    desk.approve_draft(d["id"], desk.issue_token("approve_draft", d["id"]))
+    text = (Path(settings.outbox_dir) / "DR-RE-2026-1105.eml.txt").read_text(encoding="utf-8")
+    assert "X-AP-Desk-Content: KI-generiert" not in text and "nicht KI-generiert" in text

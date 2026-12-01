@@ -56,6 +56,7 @@ class Store:
             self.db.execute("ALTER TABLE exceptions ADD COLUMN retired INTEGER NOT NULL DEFAULT 0")
             self.db.commit()
         self._add_columns("invoices", {"invoice_number": "TEXT", "po_reference": "TEXT", "gross": "TEXT"})
+        self._add_columns("exceptions", {"ai_generated": "INTEGER NOT NULL DEFAULT 0", "model": "TEXT"})
 
     def _add_columns(self, table: str, columns: dict[str, str]) -> None:
         """Forward-only migration for databases created by an earlier build (e.g. a kept Docker volume)."""

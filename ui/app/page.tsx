@@ -1,8 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { api, type DeskException, type Draft, type FileError, type Invoice, type Label, type LineDiff, type OutboxItem } from "@/lib/api";
-import { diffKindText, fileErrorSummary } from "@/lib/labels";
+import { api, type DeskException, type Draft, type FileError, type Invoice, type Label, type LineDiff, type Mode, type OutboxItem } from "@/lib/api";
+import { diffKindText, fileErrorSummary, modeBadgeText } from "@/lib/labels";
 import { ROI_DEFAULTS, formatEur, monthlySaving, type RoiInputs } from "@/lib/roi";
 
 const EXPORT_MONTH = "2026-11";
@@ -28,10 +28,14 @@ function Stamp({ label, large = false, released = false }: { label: Label; large
   );
 }
 
-function AiTag() {
+// The label comes from the backend: "KI-generiert" only when a model actually wrote the text.
+function AiTag({ label, model }: { label: string; model?: string | null }) {
   return (
-    <span className="inline-flex items-center rounded-sm border border-ink-soft/40 bg-paper px-1.5 py-0.5 text-xs font-bold text-ink-soft">
-      KI-generiert
+    <span
+      title={model ? `Model: ${model}` : undefined}
+      className="inline-flex items-center rounded-sm border border-ink-soft/40 bg-paper px-1.5 py-0.5 text-xs font-bold text-ink-soft"
+    >
+      {label}
     </span>
   );
 }
@@ -58,7 +62,7 @@ function eur(v: string | null | undefined) {
 }
 
 export default function Desk() {
-  const [mode, setMode] = useState<"offline" | "live" | null>(null);
+  const [mode, setMode] = useState<Mode | null>(null);
   const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [selected, setSelected] = useState<string | null>(null);
   const [exc, setExc] = useState<DeskException | null>(null);
@@ -203,7 +207,7 @@ export default function Desk() {
               data-testid="mode-badge"
               className={`figures rounded-sm px-2 py-1 text-sm font-bold text-sheet ${mode === "live" ? "bg-stamp-red" : "bg-ink"}`}
             >
-              {mode === "live" ? "LIVE (Anthropic API)" : "OFFLINE (recorded AI)"}
+              {modeBadgeText(mode)}
             </span>
           )}
           <button
@@ -396,7 +400,7 @@ export default function Desk() {
                   <div className="mt-6 border-l-4 border-ink-soft/50 pl-4">
                     <div className="flex items-center gap-2">
                       <h4 className="font-bold">Erklärung</h4>
-                      <AiTag />
+                      <AiTag label={exc.ai_label} model={exc.ai_model} />
                     </div>
                     <p lang="de" className="mt-1 max-w-[70ch]">{exc.explanation_de}</p>
                   </div>
@@ -411,7 +415,7 @@ export default function Desk() {
                     <div className="mt-6">
                       <div className="flex flex-wrap items-center gap-2">
                         <h4 className="font-bold">Draft to supplier</h4>
-                        <AiTag />
+                        <AiTag label={exc.draft.ai_label} model={exc.ai_model} />
                         <span className="text-sm text-ink-soft">Status: {draftStatusText(exc.draft.status)}</span>
                       </div>
                       <p className="mt-1 text-sm text-ink-soft">To: {exc.draft.recipient ?? "add the recipient by hand"}<br />Subject: {exc.draft.subject}</p>

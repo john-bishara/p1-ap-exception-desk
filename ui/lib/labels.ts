@@ -1,6 +1,6 @@
 // Display text for backend diff kinds. A Record keyed by the kind union makes `tsc` fail when the
 // backend adds a kind the UI does not know yet.
-import type { FileError, LineDiff } from "./api.ts";
+import type { FileError, LineDiff, Mode } from "./api.ts";
 
 export const DIFF_KIND_TEXT: Record<LineDiff["kind"], string> = {
   price: "Unit price",
@@ -24,4 +24,10 @@ export function fileErrorSummary(errors: FileError[]): string {
   if (errors.length === 0) return "";
   const n = errors.length;
   return `${n} ${n === 1 ? "file" : "files"} could not be processed and ${n === 1 ? "is" : "are"} not in the queue.`;
+}
+
+export function modeBadgeText(mode: Mode): string {
+  if (mode === "live") return "LIVE (Claude API)";
+  if (mode === "claude-cli") return "LOCAL TEST (Claude Code CLI)";
+  return "OFFLINE (recorded AI)";
 }

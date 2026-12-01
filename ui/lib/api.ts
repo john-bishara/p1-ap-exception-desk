@@ -1,4 +1,5 @@
 // Thin client for the desk API (all calls go through the same-origin /api proxy).
+export type Mode = "offline" | "live" | "claude-cli";
 export type Label = "clean" | "validation_error" | "po_variance";
 
 export type RuleFailure = { rule_id: string; message: string; field: string | null };
@@ -32,13 +33,23 @@ export type Invoice = {
   export_hold_reason: string | null; // same rule the EXTF export applies
   exception_id: string | null;
 };
-export type Draft = { id: string; status: "draft" | "approved_for_send" | "rejected"; recipient: string | null; subject: string; body: string };
+export type Draft = {
+  id: string;
+  status: "draft" | "approved_for_send" | "rejected";
+  recipient: string | null;
+  subject: string;
+  body: string;
+  ai_generated: boolean;
+  ai_label: string;
+};
 export type DeskException = {
   id: string;
   invoice_id: string;
   explanation_de: string;
   redaction_preview: string;
-  ai_label: string;
+  ai_label: string; // "KI-generiert" only when a model wrote the text
+  ai_generated: boolean;
+  ai_model: string | null;
   ai_source: string;
   ai_status: "done" | "pending";
   draft: Draft | null;
@@ -71,7 +82,7 @@ const withApproval = (token: string): RequestInit => ({
 });
 
 export const api = {
-  health: () => call<{ status: string; mode: "offline" | "live" }>("/api/health"),
+  health: () => call<{ status: string; mode: Mode }>("/api/health"),
   fileErrors: () => call<FileError[]>("/api/file-errors"),
   ingest: () => call<{ counts: Record<string, number>; file_errors: FileError[] }>("/api/invoices/ingest", json("POST", { batch: "demo" })),
   invoices: () => call<Invoice[]>("/api/invoices"),
