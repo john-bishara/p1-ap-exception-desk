@@ -26,8 +26,16 @@
 - **The first security audit found that the approval gate was bypassable.** Unauthenticated token minting and
   ports on all interfaces both had to be fixed before the UI.
 
+## Process gaps (honest)
+- BUDGET.md was updated per step, not at every commit as F1 asks.
+- Setup run 2 was builder-written instead of a fresh skill run (D29).
+- The superpowers and context7 tools named in Step 3.1 were not invoked (D29).
+- The DATEV spec pages could not be fetched (JS-rendered), so the comparison relied on the example file and GF1 (D30).
+- A late advisor review caught a regression from the Step-8 fixes: retired exceptions broke the list endpoint.
+  Lesson: every fix commit needs its own regression test before the next fix.
+
 ## Results
-- 171 Python tests, including all 66 official KoSIT XRechnung files with zero rule errors, plus 6 UI tests.
+- 172 Python tests, including all 66 official KoSIT XRechnung files with zero rule errors, plus 6 UI tests.
 - The held-out set (written by a separate agent) scored 6/6. That is a mechanism demo, not an accuracy claim.
 - The Docker smoke test passes.
 - Live mode is untested (no key).

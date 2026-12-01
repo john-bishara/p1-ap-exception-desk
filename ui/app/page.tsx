@@ -167,6 +167,14 @@ export default function Desk() {
     });
 
   // For n8n / MCP: a human click issues a one-time export token (5 min) to paste into the automation.
+  const issueDraftToken = (action: "approve_draft" | "reject_draft") =>
+    run(async () => {
+      if (!exc?.draft) return;
+      if (draftBody !== exc.draft.body) await api.editDraft(exc.draft.id, draftBody); // token covers this exact text
+      setAutomationToken(await api.token(action, exc.draft.id));
+      return `One-time ${action === "approve_draft" ? "approve" : "reject"} token for ${exc.draft.id} issued (5 minutes).`;
+    });
+
   const issueAutomationToken = () =>
     run(async () => {
       const t = await api.token("export_extf", EXPORT_MONTH);
@@ -413,6 +421,25 @@ export default function Desk() {
                           </button>
                           <span className="self-center text-sm text-ink-soft">Approving writes the email to the outbox. It is never sent automatically.</span>
                         </div>
+                      )}
+                      {exc.draft.status === "draft" && (
+                        <details className="mt-3 text-sm">
+                          <summary className="cursor-pointer font-bold">Approve or reject from an MCP client</summary>
+                          <p className="mt-1 text-ink-soft">
+                            Issue a one-time token for this draft. It is valid for 5 minutes and only for the text shown above.
+                          </p>
+                          <div className="mt-2 flex flex-wrap gap-2">
+                            <button onClick={() => issueDraftToken("approve_draft")} disabled={busy} className="rounded-sm border-2 border-ink px-3 py-1.5 font-bold disabled:opacity-50">
+                              Issue approve token
+                            </button>
+                            <button onClick={() => issueDraftToken("reject_draft")} disabled={busy} className="rounded-sm border-2 border-ink px-3 py-1.5 font-bold disabled:opacity-50">
+                              Issue reject token
+                            </button>
+                          </div>
+                          {automationToken && (
+                            <code className="mt-2 block break-all bg-paper p-2 text-xs">{automationToken}</code>
+                          )}
+                        </details>
                       )}
                     </div>
                   )}

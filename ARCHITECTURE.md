@@ -192,6 +192,21 @@ The pre-commit hook (`.githooks/pre-commit`, `core.hooksPath`) runs **only** the
     - the same invoice id across batches overwrites the row.
 - D27 (Step 7/8, final security sign-off by the registered `security-auditor`): verdict SIGN-OFF WITH NOTES. N1–N6 fixed (see docs/SECURITY.md).
 - D28 (Step 8): BR-CO-16 verified as fatal in EN16931-model.sch (ConnectingEurope). No EN 16931 rule checks BT-131 = qty × price, so that check lives in PO matching as a local `line_amount` diff, not as a rule ID. 21 rules now.
+- D29 (Step 8, corrections to the log):
+  - (a) Setup run 2 proposals were builder-written, not produced by a fresh `claude-automation-recommender` run.
+  - (b) Step 3.1 tools: TDD was followed by hand (red tests first, Step 2), but the superpowers skills and `context7` were not invoked. Library APIs were checked by local introspection instead (e.g. the MCP 2.x `MCPServer` signature) and by the official schematron/DATEV files. `superpowers:verification-before-completion` was invoked in Step 8.
+  - (c) BUDGET.md was updated per step, not at every commit.
+- D30 (Step 8, AC6 layout source): the DATEV header and Buchungsstapel pages on developer.datev.de render via JavaScript and returned no readable text to the fetch tool (2026-12-01). The EXTF output was therefore checked against two sources:
+  - GF1 §2 (field rules read earlier from those pages);
+  - DATEV's own example file. Its header has the same 31-field pattern as ours, and its line 2 is copied verbatim.
+  UI/README keep "follows DATEV's published format; not DATEV-certified", with no claim of a field-by-field spec check.
+- D31 (Step 8):
+  - Retired exceptions use a `retired` flag. The earlier id rewrite broke `GET /api/exceptions`; the advisor found it, and a regression test was added.
+  - `scripts/make_stubs.py` (a Step-2 helper) was deleted, because running it would overwrite the implementation.
+  - The UI can issue per-draft approve/reject tokens for MCP.
+  - `docs/eval/baseline.json` was regenerated after the Step-8 rule changes, with an unchanged result (1.0 / 1.0 / 0.0).
+  - The KoSIT test collects case files by glob, asserts the count is 66, and the test report lists every case file name as a parametrize id.
+  - The README Mermaid diagram was rewritten with quoted labels. It was not render-tested: an `npx` download of mermaid-cli was denied and not retried.
 - D2 (Step 1): UI scaffolded with `create-next-app@15` (next 15.5.29); `build` uses webpack (no `--turbopack`) for a predictable standalone output. UI unit tests use vitest 3.
 
 ## Setup run 1
@@ -204,7 +219,7 @@ Proposals saved in docs/setup/run-1.diff.
 - REJECTED P5 (test-writer subagent): the builder writes the tests (Step 2) and a dedicated fresh subagent writes the held-out fixtures; a generic test writer blurs that separation.
 
 ## Setup run 2
-Proposals saved in docs/setup/run-2.diff.
+Proposals saved in docs/setup/run-2.diff. Correction (Step 8): the setup-recommendation skill was NOT re-invoked for run 2. The builder wrote these proposals by applying the skill's checklist to the current repo (D29).
 - APPLIED P1 `.mcp.json` registering the project's own MCP server: new file, command = recorded `mcp` command, no permissions granted (write tools still need human-issued tokens).
 - REJECTED P2 (ruff-format-on-edit hook): CPU cost on every edit; format runs before commits instead.
 - REJECTED P3 (`extf-check` skill): duplicates the recorded `eval`/`test-offline` commands.

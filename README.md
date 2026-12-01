@@ -63,22 +63,22 @@ not a promise.
 
 ```mermaid
 flowchart LR
-  subgraph Client machine (Docker or local)
-    F[(fixtures: e-invoices XML / PDF text,<br/>purchase_orders.csv, suppliers.csv)] --> P[Parse UBL + CII<br/>hardened lxml]
-    P --> V[EN 16931 / XRechnung rules<br/>21 rules with IDs]
-    V --> M[PO match<br/>2 % price, 0 qty, qty × price,<br/>supplier + IBAN vs master data]
-    M --> C{classify}
-    C -->|validation_error / po_variance| R[Redact IBAN, email,<br/>phone, names]
-    R --> L[(request log)]
-    R --> LLM[Recorded AI outputs<br/>or Claude API in live mode]
-    LLM --> D[Explanation + draft<br/>KI-generiert, status draft]
-    C -->|clean| X
-    UI[Next.js UI :3001<br/>runtime /api proxy] -->|human click → approval token| API[FastAPI :8001]
+  subgraph client["Client machine (Docker or local)"]
+    F[("fixtures: XML e-invoices, PDF text, purchase_orders.csv, suppliers.csv")] --> P["Parse UBL + CII (hardened lxml)"]
+    P --> V["EN 16931 / XRechnung rules (21 rule IDs)"]
+    V --> M["PO match: price 2 pct, qty 0, qty x price, supplier and IBAN vs master data"]
+    M --> C{"classify"}
+    C -->|"validation_error or po_variance"| R["Redact IBAN, email, phone, names"]
+    R --> L[("request log")]
+    R --> LLM["Recorded AI outputs, or Claude API in live mode"]
+    LLM --> D["Explanation and draft (KI-generiert, status draft)"]
+    C -->|"clean"| X["EXTF export (Kontierung table only)"]
+    UI["Next.js UI :3001 with runtime proxy"] -->|"human click issues approval token"| API["FastAPI :8001"]
     API --> D
-    D -->|approve| O[(outbox/ files<br/>nothing is sent)]
-    API --> X[EXTF export<br/>Kontierung table only]
-    MCP[MCP server<br/>read + token-gated write] --> API
-    N8N[n8n workflow<br/>Wait node = human] --> API
+    D -->|"approve"| O[("outbox files, nothing is sent")]
+    API --> X
+    MCP["MCP server: read tools and token-gated write tools"] --> API
+    N8N["n8n workflow: Wait node for the human step"] --> API
   end
 ```
 
@@ -113,7 +113,7 @@ APDESK_MODE=live ANTHROPIC_API_KEY=... docker compose up --build
 
 | Check | Result (2026-12-01) |
 |---|---|
-| Offline suite (`pytest` + UI unit tests) | 171 Python tests (incl. 66 KoSIT cases) + 6 UI tests pass |
+| Offline suite (`pytest` + UI unit tests) | 172 Python tests (incl. 66 KoSIT cases) + 6 UI tests pass |
 | Official **KoSIT XRechnung business cases (v2026-08-31)**, 33 cases / 66 files | all parse with **zero** rule errors from this desk |
 | Held-out set (6 invoices written by a separate agent that never saw the code) | 6/6 labels, 2/2 failing rule IDs, see [`docs/eval/baseline.json`](docs/eval/baseline.json) |
 | Docker smoke test (`docker compose`, both healthchecks, API through the UI proxy) | pass |
@@ -129,7 +129,8 @@ Other parts of the desk:
 - **MCP server.** `uv run --project api python -m apdesk.mcp_server` provides:
   - read tools `list_exceptions` and `get_exception`;
   - write tools `approve_draft`, `reject_draft` and `export_extf`. These need a short-lived approval token
-    issued only after a human click in the UI ("Issue one-time export token").
+    issued only after a human click in the UI: "Issue approve/reject token" on a draft, or "Issue one-time
+    export token". An approve token covers only the draft text shown at that moment.
 - **n8n.** [`integrations/n8n/ap_exception_desk.workflow.json`](integrations/n8n/ap_exception_desk.workflow.json)
   runs ingest, then a Wait node (the human approval step), then the export. It is **structure-tested, not
   import-tested in n8n**.

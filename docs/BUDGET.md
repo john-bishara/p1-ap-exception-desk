@@ -23,7 +23,7 @@
 ## Definition of done (F3), checked 2026-12-01
 | Item | Status | Evidence |
 |---|---|---|
-| `test-offline` passes; `test-live` passes or every skip is logged | ✅ | 171 pytest + 6 UI tests pass. `test-live`: 1 skipped, "ANTHROPIC_API_KEY not set" (D16). |
+| `test-offline` passes; `test-live` passes or every skip is logged | ✅ | 172 pytest + 6 UI tests pass. `test-live`: 1 skipped, "ANTHROPIC_API_KEY not set" (D16). |
 | Offline demo runs with no key via the recorded `demo` command | ✅ | `docker compose up --build`, DEMO_SCRIPT walked with the Playwright MCP at 1440/390 px (D24), screenshots in docs/media. `test-docker` passes. |
 | Every acceptance criterion has a passing test | ✅ | AC1 test_ac1, AC2 test_ac2 (+KoSIT), AC3 test_ac3, AC4 test_ac4, AC5 test_ac5, AC6 test_ac6 (+umlaut golden), AC7 test_ac7, AC8 test_ac8 + `eval`, AC9 test_ac9 (+docker), AC10 test_ac10. |
 | ARCHITECTURE.md matches the code; every decision logged | ✅ | Arch check (D20), review corrections (D26–D28); Decisions D1–D28. |

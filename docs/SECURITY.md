@@ -56,4 +56,4 @@ The Step-8 code review (D26) also raised security-relevant items, all fixed in 0
 - a single-user local tool with the OS account as the trust boundary;
 - sole-trader names in company names;
 - no placeholder-provenance flag.
-Re-tested after the fixes: 171 offline tests pass, and the compose smoke test re-run is recorded in BUDGET.md.
+Re-tested after the fixes: 172 offline tests pass, and the compose smoke test re-run is recorded in BUDGET.md.
