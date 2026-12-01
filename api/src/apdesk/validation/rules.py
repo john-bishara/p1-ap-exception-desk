@@ -207,10 +207,43 @@ def iban_is_valid(iban: str) -> bool:
     return int(num) % 97 == 1
 
 
+# UNTDID 4461 codes under which the payee account (BT-84) receives a transfer.
+CREDIT_TRANSFER_CODES = frozenset({"30", "42", "58"})
+IBAN_SHAPE_RE = re.compile(r"^[A-Z]{2}\d{2}")
+
+
+def is_xrechnung(inv: Invoice) -> bool:
+    """BR-DE-* rules belong to the German CIUS only: BT-24 must name XRechnung."""
+    return "xrechnung" in (inv.customization_id or "").lower()
+
+
+def _xrechnung_only(check: Callable[[Invoice], list[RuleFailure]]) -> Callable[[Invoice], list[RuleFailure]]:
+    def wrapped(inv: Invoice) -> list[RuleFailure]:
+        return check(inv) if is_xrechnung(inv) else []
+
+    return wrapped
+
+
 def br_de_19(inv: Invoice) -> list[RuleFailure]:
     if "58" in inv.payment_means_codes and inv.iban and not iban_is_valid(inv.iban):
         return _fail(
             "BR-DE-19", "Die IBAN des Zahlungsempfängers (BT-84) ist ungültig (Prüfziffer).", "BT-84"
+        )
+    return []
+
+
+def ap_iban_01(inv: Invoice) -> list[RuleFailure]:
+    """Local: IBAN checksum for every credit transfer that BR-DE-19 does not already cover."""
+    if not inv.iban or not CREDIT_TRANSFER_CODES.intersection(inv.payment_means_codes):
+        return []
+    if is_xrechnung(inv) and "58" in inv.payment_means_codes:
+        return []  # BR-DE-19 reports it
+    acct = inv.iban.replace(" ", "").upper()
+    if IBAN_SHAPE_RE.match(acct) and not iban_is_valid(acct):
+        return _fail(
+            "AP-IBAN-01",
+            "Die IBAN des Zahlungsempfängers (BT-84) ist ungültig (Prüfziffer). Lokale Prüfung.",
+            "BT-84",
         )
     return []
 
@@ -251,12 +284,17 @@ RULES: list[Rule] = [
     Rule(
         "BR-DE-15",
         "Buyer reference (BT-10) present",
-        _present("BR-DE-15", "buyer_reference", "Käuferreferenz / Leitweg-ID (BT-10)"),
+        _xrechnung_only(_present("BR-DE-15", "buyer_reference", "Käuferreferenz / Leitweg-ID (BT-10)")),
     ),
     Rule(
         "BR-DE-19",
         "IBAN (BT-84) checksum valid for payment means 58 (XRechnung warning, enforced here)",
-        br_de_19,
+        _xrechnung_only(br_de_19),
+    ),
+    Rule(
+        "AP-IBAN-01",
+        "IBAN (BT-84) checksum for any credit transfer not covered by BR-DE-19 [local rule]",
+        ap_iban_01,
     ),
     Rule("AP-DUE-01", "Due date (BT-9) not before issue date (BT-2) [local rule]", ap_due_01),
 ]
