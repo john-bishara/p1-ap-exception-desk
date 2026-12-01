@@ -2,9 +2,13 @@
 
 from __future__ import annotations
 
+import json
+import shutil
 from decimal import Decimal
 from pathlib import Path
 
+from apdesk.config import Settings
+from apdesk.desk import Desk
 from apdesk.matching.po_match import PoLine, load_pos, match
 from apdesk.models import Invoice, InvoiceLine
 from apdesk.parsing import parse_invoice
@@ -172,3 +176,60 @@ def test_currency_mismatch_is_a_variance() -> None:
     pos = _po((1, "A", "10", "C62", "5.00", "EUR"))
     diffs = match(_inv(("A", "10", "C62", "5.00"), currency="USD"), pos, Decimal(2), Decimal(0))
     assert "currency" in {d.kind for d in diffs}
+
+
+# ---------------------------------------------------------------- helpers: a throwaway batch folder
+def make_batch(root: Path, xml: dict[str, str] | None = None, pdf: dict[str, str] | None = None) -> Path:
+    (root / "invoices" / "pdf").mkdir(parents=True)
+    for name in ("purchase_orders.csv", "suppliers.csv"):
+        shutil.copy(FIXTURES / name, root / name)
+    for name, text in (xml or {}).items():
+        (root / "invoices" / name).write_text(text, encoding="utf-8")
+    for name, text in (pdf or {}).items():
+        (root / "invoices" / "pdf" / name).write_text(text, encoding="utf-8")
+    return root
+
+
+def new_desk(settings: Settings) -> Desk:
+    return Desk(settings)
+
+
+# ---------------------------------------------------------------- finding 3: unknown supplier, IBAN for any transfer
+def test_unknown_supplier_without_po_is_an_exception(tmp_path: Path, settings: Settings) -> None:
+    raw = json.loads((FIXTURES / "invoices" / "pdf" / "RE-2026-1113.json").read_text(encoding="utf-8"))
+    raw["invoice_id"] = "RE-X-1"
+    raw["seller"]["vat_id"] = "DE999999999"
+    raw["seller"]["name"] = "Unbekannt GmbH"
+    root = make_batch(tmp_path / "b", pdf={"RE-X-1.json": json.dumps(raw)})
+    desk = new_desk(settings)
+    res = desk.ingest_dir(root, "t")["invoices"][0]
+    assert res["label"] != "clean"
+    assert "unknown_supplier" in {d["kind"] for d in res["diffs"]}
+    assert desk.invoice("RE-X-1")["export_status"] != "exportable"
+
+
+def test_known_supplier_with_wrong_vat_id_on_po_is_flagged(tmp_path: Path, settings: Settings) -> None:
+    text = UBL_CLEAN.read_text(encoding="utf-8").replace("DE811000001", "DE811000099")
+    root = make_batch(tmp_path / "b", xml={"RE-2026-1101.xml": text})
+    res = new_desk(settings).ingest_dir(root, "t")["invoices"][0]
+    assert "supplier" in {d["kind"] for d in res["diffs"]}
+
+
+def test_iban_kept_for_credit_transfer_code_42(tmp_path: Path) -> None:
+    text = CII_CLEAN.read_text(encoding="utf-8").replace(
+        "<ram:TypeCode>58</ram:TypeCode>", "<ram:TypeCode>42</ram:TypeCode>"
+    )
+    p = tmp_path / "x.xml"
+    p.write_text(text, encoding="utf-8")
+    assert parse_invoice(p).iban == "DE55000010010001234501"  # pragma: allowlist secret
+
+
+def test_iban_vs_master_data_checked_for_code_42(tmp_path: Path, settings: Settings) -> None:
+    text = (
+        CII_CLEAN.read_text(encoding="utf-8")
+        .replace("<ram:TypeCode>58</ram:TypeCode>", "<ram:TypeCode>42</ram:TypeCode>")
+        .replace("DE55000010010001234501", "DE63000010020001234502")  # pragma: allowlist secret
+    )
+    root = make_batch(tmp_path / "b", xml={"RE-2026-1107.xml": text})
+    res = new_desk(settings).ingest_dir(root, "t")["invoices"][0]
+    assert "iban" in {d["kind"] for d in res["diffs"]}

@@ -146,40 +146,47 @@ class Desk:
     def _identity_checks(
         self, inv: Invoice, sup: Supplier | None, pos: dict[str, list[PoLine]]
     ) -> list[LineDiff]:
-        """Who is billing and where the money goes: the PO's supplier and the master-data IBAN must match."""
+        """Who is billing and where the money goes, against the supplier master data.
+
+        - the seller must be in the supplier master (else nothing is known about payee or account);
+        - the seller VAT ID must be the master's VAT ID;
+        - the PO must belong to that supplier;
+        - the payee IBAN must be the master-data IBAN.
+        """
+        po_ref = inv.po_reference or "-"
+
+        def diff(kind: str, text: str) -> LineDiff:
+            return LineDiff(
+                line_id="-",
+                item_id=None,
+                po_number=po_ref,
+                po_line_no=None,
+                kind=kind,  # type: ignore[arg-type]
+                ordered=None,
+                invoiced=None,
+                deviation_pct=None,
+                tolerance=text,
+            )
+
+        if sup is None:
+            return [
+                diff(
+                    "unknown_supplier",
+                    "Lieferant nicht in den Stammdaten (USt-IdNr. und Bestellung unbekannt)",
+                )
+            ]
         out: list[LineDiff] = []
-        if sup and inv.po_reference and pos.get(inv.po_reference):
+        norm = lambda s: s.replace(" ", "").upper()  # noqa: E731
+        if inv.seller.vat_id and sup.vat_id and norm(inv.seller.vat_id) != norm(sup.vat_id):
+            out.append(
+                diff("supplier", f"USt-IdNr. der Rechnung weicht von den Stammdaten von {sup.supplier_id} ab")
+            )
+        if inv.po_reference and pos.get(inv.po_reference):
             po_sup = pos[inv.po_reference][0].supplier_id
             if po_sup != sup.supplier_id:
-                out.append(
-                    LineDiff(
-                        line_id="-",
-                        item_id=None,
-                        po_number=inv.po_reference,
-                        po_line_no=None,
-                        kind="supplier",
-                        ordered=None,
-                        invoiced=None,
-                        deviation_pct=None,
-                        tolerance=f"Bestellung gehört zu {po_sup}, Rechnung von {sup.supplier_id}",
-                    )
-                )
-        if sup and sup.iban and inv.iban:
-            norm = lambda s: s.replace(" ", "").upper()  # noqa: E731
-            if norm(inv.iban) != norm(sup.iban):
-                out.append(
-                    LineDiff(
-                        line_id="-",
-                        item_id=None,
-                        po_number=inv.po_reference or "-",
-                        po_line_no=None,
-                        kind="iban",
-                        ordered=None,
-                        invoiced=None,
-                        deviation_pct=None,
-                        tolerance="IBAN weicht von den Lieferanten-Stammdaten ab",
-                    )
-                )
+                out.append(diff("supplier", f"Bestellung gehört zu {po_sup}, Rechnung von {sup.supplier_id}"))
+        if sup.iban and inv.iban and norm(inv.iban) != norm(sup.iban):
+            out.append(diff("iban", "IBAN weicht von den Lieferanten-Stammdaten ab"))
         return out
 
     def _retire_exception(self, iid: str) -> None:

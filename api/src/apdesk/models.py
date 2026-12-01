@@ -99,7 +99,15 @@ class LineDiff(BaseModel):
     # supplier: PO belongs to another supplier; iban: payee IBAN differs from the supplier master;
     # unit / currency: invoice unit (BT-130) or currency (BT-5) differs from the PO.
     kind: Literal[
-        "price", "quantity", "unmatched_line", "line_amount", "supplier", "iban", "unit", "currency"
+        "price",
+        "quantity",
+        "unmatched_line",
+        "line_amount",
+        "supplier",
+        "iban",
+        "unit",
+        "currency",
+        "unknown_supplier",  # seller not in the supplier master data
     ]
     ordered: Decimal | None
     invoiced: Decimal | None

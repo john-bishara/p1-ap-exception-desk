@@ -11,6 +11,7 @@ export const DIFF_KIND_TEXT: Record<LineDiff["kind"], string> = {
   iban: "IBAN differs from supplier master data",
   unit: "Unit differs from the order",
   currency: "Currency differs from the order",
+  unknown_supplier: "Supplier not in master data",
 };
 
 export function diffKindText(kind: LineDiff["kind"]): string {

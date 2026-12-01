@@ -18,6 +18,8 @@ from apdesk.models import AllowanceCharge, Invoice, InvoiceLine, Party, VatBreak
 UBL_NS = "urn:oasis:names:specification:ubl:schema:xsd:Invoice-2"
 CII_NS = "urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100"
 MAX_BYTES = 5 * 1024 * 1024
+# UNTDID 4461 direct-debit codes: the account then belongs to the buyer, not the payee.
+DIRECT_DEBIT_CODES = frozenset({"49", "59"})
 
 
 class InvoiceParseError(ValueError):
@@ -126,7 +128,7 @@ def _ubl(r: etree._Element) -> Invoice:
         if code:
             codes.append(code)
         acct = _t(pm, "{*}PayeeFinancialAccount/{*}ID")
-        if acct and iban is None and code in ("58", "30"):
+        if acct and iban is None and code not in DIRECT_DEBIT_CODES:  # payee account (BT-84), any transfer
             iban = acct
     acs = [
         AllowanceCharge(
@@ -252,7 +254,7 @@ def _cii(r: etree._Element) -> Invoice:
         acct = _t(pm, "{*}PayeePartyCreditorFinancialAccount/{*}IBANID") or _t(
             pm, "{*}PayeePartyCreditorFinancialAccount/{*}ProprietaryID"
         )
-        if acct and iban is None and code in ("58", "30"):
+        if acct and iban is None and code not in DIRECT_DEBIT_CODES:  # payee account (BT-84), any transfer
             iban = acct
     acs = []
     for ac in stl.findall("{*}SpecifiedTradeAllowanceCharge") if stl is not None else []:
