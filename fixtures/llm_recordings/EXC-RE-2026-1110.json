@@ -1,0 +1,7 @@
+{
+  "exception_id": "EXC-RE-2026-1110",
+  "model": "recorded (offline demo)",
+  "explanation_de": "Die Käuferreferenz (Leitweg-ID bzw. Buyer Reference, BT-10) fehlt. In einer XRechnung ist sie Pflicht (Regel BR-DE-15). Ohne Referenz kann die Rechnung nicht zugeordnet werden.",
+  "draft_subject": "Rückfrage Rechnung RE-2026-1110: fehlende Käuferreferenz",
+  "draft_body": "Sehr geehrte/r [NAME_1],\n\nin Ihrer Rechnung RE-2026-1110 fehlt die Käuferreferenz (BT-10), die für XRechnungen verpflichtend ist. Bitte stellen Sie die Rechnung mit unserer Referenz 04011000-12345-34 erneut aus.\n\nMit freundlichen Grüßen\nKreditorenbuchhaltung"
+}

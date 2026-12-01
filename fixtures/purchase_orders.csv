@@ -1,0 +1,23 @@
+po_number,line_no,item_id,description,quantity,unit,unit_price_net,currency,supplier_id
+PO-4501,1,FB-100,Gerüstmiete November,1,C62,1450.00,EUR,S01
+PO-4501,2,FB-210,Montagearbeiten,12,HUR,68.50,EUR,S01
+PO-4502,1,NQ-PAP-A4,Kopierpapier A4,40,C62,4.75,EUR,S02
+PO-4502,2,NQ-TON-22,Toner schwarz,6,C62,62.90,EUR,S02
+PO-4502,3,NQ-KAL-27,Wandkalender 2027,10,C62,8.40,EUR,S02
+PO-4503,1,RS-FR-01,Frachtpauschale,3,C62,185.00,EUR,S03
+PO-4503,2,RS-PAL-02,Palettentausch,8,C62,12.50,EUR,S03
+PO-4504,1,GW-LAG-6204,Kugellager 6204,50,C62,3.85,EUR,S04
+PO-4504,2,GW-WEL-20,Antriebswelle 20,4,C62,94.00,EUR,S04
+PO-4505,1,KS-SUP-M,IT-Support Pauschale,1,C62,890.00,EUR,S05
+PO-4505,2,KS-LIZ-365,Office-Lizenz,25,C62,13.00,EUR,S05
+PO-4506,1,LG-UHR-11,Unterhaltsreinigung,1,C62,1280.00,EUR,S06
+PO-4506,2,LG-GLAS,Glasreinigung,1,C62,340.00,EUR,S06
+PO-4507,1,FB-330,Schalungselemente,20,C62,17.25,EUR,S01
+PO-4508,1,NQ-ORD-80,Ordner 80 mm,30,C62,2.95,EUR,S02
+PO-4508,2,NQ-STIFT,Kugelschreiber 10er,12,C62,5.60,EUR,S02
+PO-4509,1,RS-FR-01,Frachtpauschale,2,C62,185.00,EUR,S03
+PO-4510,1,KS-NB-14,Notebook-Einrichtung,3,C62,120.00,EUR,S05
+PO-4511,1,GW-LAG-6204,Kugellager 6204,50,C62,3.80,EUR,S04
+PO-4511,2,GW-DIC-35,Wellendichtring 35,20,C62,2.10,EUR,S04
+PO-4512,1,LG-UHR-11,Unterhaltsreinigung Sonderfläche,1,C62,400.00,EUR,S06
+PO-4512,2,LG-TEP,Teppichreinigung,80,MTK,4.20,EUR,S06

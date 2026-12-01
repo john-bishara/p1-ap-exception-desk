@@ -1,0 +1,7 @@
+{
+  "exception_id": "EXC-RE-2026-1103",
+  "model": "recorded (offline demo)",
+  "explanation_de": "Die Summe der Positionsbeträge (Rechnungspositionen netto) stimmt nicht mit dem ausgewiesenen Gesamtbetrag der Positionen überein (Regel BR-CO-10). Die Rechnung weist 10,00 EUR mehr aus, als die einzelnen Positionen ergeben. Bitte beim Lieferanten eine korrigierte Rechnung anfordern.",
+  "draft_subject": "Korrektur Rechnung RE-2026-1103: Summe der Positionen",
+  "draft_body": "Sehr geehrte/r [NAME_1],\n\nbei der Prüfung Ihrer Rechnung RE-2026-1103 ist uns aufgefallen, dass die Summe der Positionsbeträge nicht mit dem ausgewiesenen Nettobetrag der Positionen übereinstimmt (Abweichung 10,00 EUR, EN 16931 Regel BR-CO-10).\n\nBitte senden Sie uns eine korrigierte E-Rechnung an die bekannte Adresse.\n\nMit freundlichen Grüßen\nKreditorenbuchhaltung"
+}

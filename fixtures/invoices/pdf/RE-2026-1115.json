@@ -1,0 +1,59 @@
+{
+  "invoice_id": "RE-2026-1115",
+  "syntax": "pdf",
+  "customization_id": null,
+  "issue_date": "2026-11-26",
+  "due_date": "2026-12-26",
+  "currency": "EUR",
+  "buyer_reference": "04011000-12345-34",
+  "po_reference": null,
+  "note": "",
+  "seller": {
+    "name": "Lindgrün Gebäudeservice GmbH",
+    "vat_id": "DE811000006",
+    "street": "Parkallee 9",
+    "city": "Stuttgart",
+    "postcode": "70173",
+    "country": "DE",
+    "contact_name": "Ole Brachvogel",
+    "contact_email": "o.brachvogel@lindgruen.example",
+    "contact_phone": "+49 711 0000 1106"
+  },
+  "buyer": {
+    "name": "Musterhaus Handel GmbH",
+    "street": "Beispielstraße 1",
+    "city": "Leipzig",
+    "postcode": "04109",
+    "country": "DE"
+  },
+  "payment_means_code": "58",
+  "iban": "DE95000010060001234506",
+  "lines": [
+    {
+      "line_id": "1",
+      "item_id": "LG-WINT",
+      "description": "Winterdienst Pauschale November",
+      "quantity": "1",
+      "unit": "C62",
+      "unit_price": "260.00",
+      "net_amount": "260.00",
+      "vat_category": "S",
+      "vat_rate": "19"
+    }
+  ],
+  "allowance_total": "0.00",
+  "charge_total": "0.00",
+  "vat_breakdown": [
+    {
+      "category": "S",
+      "rate": "19",
+      "taxable_amount": "260.00",
+      "tax_amount": "49.40"
+    }
+  ],
+  "line_total": "260.00",
+  "tax_exclusive": "260.00",
+  "tax_total": "49.40",
+  "tax_inclusive": "309.40",
+  "payable": "309.40"
+}

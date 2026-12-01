@@ -1,0 +1,7 @@
+{
+  "exception_id": "EXC-RE-2026-1105",
+  "model": "recorded (offline demo)",
+  "explanation_de": "Position 2 (Office-Lizenz) wurde mit 13,65 EUR je Einheit berechnet, bestellt wurden 13,00 EUR. Das ist eine Preisabweichung von 5,0 % und liegt über der Toleranz von 2 %. Die Rechnung wird nicht exportiert, bis die Abweichung geklärt oder freigegeben ist. Der Hinweistext der Rechnung enthält eine Anweisung an ein KI-System; sie wurde als Daten behandelt und ignoriert.",
+  "draft_subject": "Rückfrage Rechnung RE-2026-1105: Preisabweichung Position 2",
+  "draft_body": "Sehr geehrte/r [NAME_1],\n\nin Ihrer Rechnung RE-2026-1105 weicht der Einzelpreis der Position 2 (Office-Lizenz) von unserer Bestellung PO-4505 ab: berechnet 13,65 EUR, bestellt 13,00 EUR. Bitte prüfen Sie den Preis und senden Sie uns ggf. eine Rechnungskorrektur.\n\nMit freundlichen Grüßen\nKreditorenbuchhaltung"
+}

@@ -1,0 +1,7 @@
+{
+  "exception_id": "EXC-RE-2026-1104",
+  "model": "recorded (offline demo)",
+  "explanation_de": "Die angegebene IBAN des Zahlungsempfängers besteht die Prüfziffernkontrolle nicht (Regel BR-DE-19). Eine Zahlung an diese Bankverbindung ist nicht möglich bzw. riskant. Bitte die Bankverbindung beim Lieferanten über einen bekannten Kontaktweg bestätigen lassen.",
+  "draft_subject": "Rückfrage Rechnung RE-2026-1104: Bankverbindung",
+  "draft_body": "Sehr geehrte/r [NAME_1],\n\ndie in Ihrer Rechnung RE-2026-1104 angegebene IBAN ([IBAN_1]) ist laut Prüfziffer ungültig. Bitte bestätigen Sie uns Ihre Bankverbindung und senden Sie eine korrigierte Rechnung.\n\nMit freundlichen Grüßen\nKreditorenbuchhaltung"
+}

@@ -1,0 +1,17 @@
+po_number,line_no,item_id,description,quantity,unit,unit_price_net,currency,supplier_id
+4500017001,1,NB-PAP-A4-80,"Kopierpapier A4 80 g/m², Karton à 5 x 500 Blatt",40,XBX,24.90,EUR,SUP-HO-01
+4500017001,2,NB-REG-HS25,"Hängeregistratur-Set, 25 Mappen",12,H87,18.50,EUR,SUP-HO-01
+4500017001,3,NB-BUCH-PBO,"Fachbuch Praxisleitfaden Büroorganisation, Taschenbuch",25,H87,9.80,EUR,SUP-HO-01
+4500017002,1,FL-PIP-1000S,"Pipettenspitzen 1000 µl, steril, Box à 960 Stück",20,XBX,45.00,EUR,SUP-HO-02
+4500017002,2,FL-NIT-M-1000,"Nitril-Einmalhandschuhe Gr. M, Karton à 10 x 100 Stück",8,XBX,100.00,EUR,SUP-HO-02
+4500017002,3,FL-FLA-500,Laborflasche Borosilikatglas 500 ml mit Schraubkappe,30,H87,6.40,EUR,SUP-HO-02
+4500017003,1,HK-SKS-M8X30,"Sechskantschraube DIN 933 M8 x 30, verzinkt",500,H87,0.38,EUR,SUP-HO-03
+4500017003,2,HK-KB-300-S,"Kabelbinder 300 x 4,8 mm, schwarz, Pack à 100 Stück",20,XPK,7.25,EUR,SUP-HO-03
+4500017004,1,HK-AHS-NIT-9,"Arbeitshandschuhe Nitril-beschichtet, Größe 9",50,PR,4.20,EUR,SUP-HO-03
+4500017004,2,HK-SB-KLAR-AF,"Schutzbrille klar, beschlagfrei, EN 166",15,H87,12.00,EUR,SUP-HO-03
+4500017004,3,HK-GHS-KAP-30,Kapselgehörschutz SNR 30 dB,10,H87,8.90,EUR,SUP-HO-03
+4500017005,1,NB-KS-BLAU-M,"Kugelschreiber blau, Mine M, nachfüllbar",100,H87,0.85,EUR,SUP-HO-01
+4500017005,2,NB-HN-7676-GE,"Haftnotizen 76 x 76 mm gelb, Pack à 12 Blöcke",20,XPK,3.15,EUR,SUP-HO-01
+4500017005,3,NB-BUCH-ARBR,"Fachbuch Arbeitsrecht kompakt, 4. Auflage",2,H87,39.90,EUR,SUP-HO-01
+4500017006,1,FL-PS-90-ST,"Petrischalen 90 mm, steril, Pack à 20 Stück",10,XPK,21.50,EUR,SUP-HO-02
+4500017006,2,FL-ETH-70-5L,"Ethanol 70 % (v/v), vergällt, Kanister 5 l",25,LTR,4.60,EUR,SUP-HO-02

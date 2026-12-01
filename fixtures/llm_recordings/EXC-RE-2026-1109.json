@@ -1,0 +1,7 @@
+{
+  "exception_id": "EXC-RE-2026-1109",
+  "model": "recorded (offline demo)",
+  "explanation_de": "Der Rechnungsbetrag brutto entspricht nicht der Summe aus Nettobetrag und Umsatzsteuer (Regel BR-CO-15); er ist um 5,00 EUR zu hoch. Bitte eine korrigierte Rechnung anfordern.",
+  "draft_subject": "Korrektur Rechnung RE-2026-1109: Bruttobetrag",
+  "draft_body": "Sehr geehrte/r [NAME_1],\n\nIhre Rechnung RE-2026-1109 weist einen Bruttobetrag aus, der nicht der Summe aus Netto und Umsatzsteuer entspricht (Differenz 5,00 EUR, Regel BR-CO-15). Bitte senden Sie uns eine korrigierte E-Rechnung.\n\nMit freundlichen Grüßen\nKreditorenbuchhaltung"
+}

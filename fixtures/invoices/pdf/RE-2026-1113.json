@@ -1,0 +1,76 @@
+{
+  "invoice_id": "RE-2026-1113",
+  "syntax": "pdf",
+  "customization_id": null,
+  "issue_date": "2026-11-23",
+  "due_date": "2026-12-23",
+  "currency": "EUR",
+  "buyer_reference": "04011000-12345-34",
+  "po_reference": null,
+  "note": "",
+  "seller": {
+    "name": "Nordquell Bürobedarf GmbH",
+    "vat_id": "DE811000002",
+    "street": "Am Kai 12",
+    "city": "Hamburg",
+    "postcode": "20457",
+    "country": "DE",
+    "contact_name": "Tobias Krähenfeld",
+    "contact_email": "t.kraehenfeld@nordquell.example",
+    "contact_phone": "+49 40 0000 1102"
+  },
+  "buyer": {
+    "name": "Musterhaus Handel GmbH",
+    "street": "Beispielstraße 1",
+    "city": "Leipzig",
+    "postcode": "04109",
+    "country": "DE"
+  },
+  "payment_means_code": "58",
+  "iban": "DE63000010020001234502",
+  "lines": [
+    {
+      "line_id": "1",
+      "item_id": "NQ-KAFFEE",
+      "description": "Kaffeebohnen 1 kg",
+      "quantity": "6",
+      "unit": "C62",
+      "unit_price": "18.90",
+      "net_amount": "113.40",
+      "vat_category": "S",
+      "vat_rate": "7"
+    },
+    {
+      "line_id": "2",
+      "item_id": "NQ-BECHER",
+      "description": "Pappbecher (100er)",
+      "quantity": "4",
+      "unit": "C62",
+      "unit_price": "6.50",
+      "net_amount": "26.00",
+      "vat_category": "S",
+      "vat_rate": "19"
+    }
+  ],
+  "allowance_total": "0.00",
+  "charge_total": "0.00",
+  "vat_breakdown": [
+    {
+      "category": "S",
+      "rate": "7",
+      "taxable_amount": "113.40",
+      "tax_amount": "7.94"
+    },
+    {
+      "category": "S",
+      "rate": "19",
+      "taxable_amount": "26.00",
+      "tax_amount": "4.94"
+    }
+  ],
+  "line_total": "139.40",
+  "tax_exclusive": "139.40",
+  "tax_total": "12.88",
+  "tax_inclusive": "152.28",
+  "payable": "152.28"
+}

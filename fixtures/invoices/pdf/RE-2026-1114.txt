@@ -1,0 +1,15 @@
+Kranichsee IT-Service GmbH
+Uferweg 3, 60311 Frankfurt am Main
+USt-IdNr.: DE811000005
+Ansprechpartner: Ida Wolkenstein, Tel. +49 69 0000 1105, i.wolkenstein@kranichsee-it.example
+
+RECHNUNG Nr. RE-2026-1114
+Rechnungsdatum: 2026-11-24   Fällig: 2026-12-24
+Ihre Referenz: 04011000-12345-34
+
+1  Remote-Support (Stunden)                5 x    95.00     475.00  USt 19%
+
+Netto: 475.00 EUR
+USt: 90.25 EUR
+Brutto: 565.25 EUR
+Bankverbindung: IBAN DE87000010050001234505

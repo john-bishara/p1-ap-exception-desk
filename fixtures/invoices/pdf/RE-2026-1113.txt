@@ -1,0 +1,16 @@
+Nordquell Bürobedarf GmbH
+Am Kai 12, 20457 Hamburg
+USt-IdNr.: DE811000002
+Ansprechpartner: Tobias Krähenfeld, Tel. +49 40 0000 1102, t.kraehenfeld@nordquell.example
+
+RECHNUNG Nr. RE-2026-1113
+Rechnungsdatum: 2026-11-23   Fällig: 2026-12-23
+Ihre Referenz: 04011000-12345-34
+
+1  Kaffeebohnen 1 kg                       6 x    18.90     113.40  USt 7%
+2  Pappbecher (100er)                      4 x     6.50      26.00  USt 19%
+
+Netto: 139.40 EUR
+USt: 12.88 EUR
+Brutto: 152.28 EUR
+Bankverbindung: IBAN DE63000010020001234502

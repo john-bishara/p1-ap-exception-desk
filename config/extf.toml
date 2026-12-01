@@ -1,0 +1,8 @@
+# SYNTHETIC client config. Replace with your Steuerberater's values before any real import.
+beraternummer = 1001
+mandantennummer = 1
+wj_beginn = "20260101"
+sachkontenlaenge = 4
+skr = "04"
+diktatkuerzel = "AP"
+exportiert_von = "AP Exception Desk"

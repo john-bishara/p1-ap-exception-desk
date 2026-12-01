@@ -1,0 +1,59 @@
+{
+  "invoice_id": "RE-2026-1114",
+  "syntax": "pdf",
+  "customization_id": null,
+  "issue_date": "2026-11-24",
+  "due_date": "2026-12-24",
+  "currency": "EUR",
+  "buyer_reference": "04011000-12345-34",
+  "po_reference": null,
+  "note": "",
+  "seller": {
+    "name": "Kranichsee IT-Service GmbH",
+    "vat_id": "DE811000005",
+    "street": "Uferweg 3",
+    "city": "Frankfurt am Main",
+    "postcode": "60311",
+    "country": "DE",
+    "contact_name": "Ida Wolkenstein",
+    "contact_email": "i.wolkenstein@kranichsee-it.example",
+    "contact_phone": "+49 69 0000 1105"
+  },
+  "buyer": {
+    "name": "Musterhaus Handel GmbH",
+    "street": "Beispielstraße 1",
+    "city": "Leipzig",
+    "postcode": "04109",
+    "country": "DE"
+  },
+  "payment_means_code": "58",
+  "iban": "DE87000010050001234505",
+  "lines": [
+    {
+      "line_id": "1",
+      "item_id": "KS-REM-H",
+      "description": "Remote-Support (Stunden)",
+      "quantity": "5",
+      "unit": "HUR",
+      "unit_price": "95.00",
+      "net_amount": "475.00",
+      "vat_category": "S",
+      "vat_rate": "19"
+    }
+  ],
+  "allowance_total": "0.00",
+  "charge_total": "0.00",
+  "vat_breakdown": [
+    {
+      "category": "S",
+      "rate": "19",
+      "taxable_amount": "475.00",
+      "tax_amount": "90.25"
+    }
+  ],
+  "line_total": "475.00",
+  "tax_exclusive": "475.00",
+  "tax_total": "90.25",
+  "tax_inclusive": "565.25",
+  "payable": "565.25"
+}

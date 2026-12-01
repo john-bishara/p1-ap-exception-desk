@@ -1,0 +1,4 @@
+supplier_id,name,vat_id,iban,contact_name,contact_email,contact_phone
+SUP-HO-01,Nordlicht Bürobedarf GmbH,DE318402557,DE77000012340012345678,Jana Westphal,j.westphal@nordlicht-buero.example,+49 30 0000 1234
+SUP-HO-02,Feldberg Laborbedarf GmbH,DE274913068,DE68000056780087654321,Tobias Lennartz,t.lennartz@feldberg-labor.example,+49 40 0000 5678
+SUP-HO-03,Hafenkante Industriebedarf GmbH,DE296530741,DE03000090120055501234,Merle Brandauer,m.brandauer@hafenkante-ind.example,+49 421 0000 9012

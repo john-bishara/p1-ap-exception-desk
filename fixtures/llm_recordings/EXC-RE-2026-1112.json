@@ -1,0 +1,7 @@
+{
+  "exception_id": "EXC-RE-2026-1112",
+  "model": "recorded (offline demo)",
+  "explanation_de": "Zwei Abweichungen zur Bestellung: Position 1 ist 3,0 % teurer als bestellt (412,00 statt 400,00 EUR), Position 2 weist 90 statt 80 m² aus. Beide liegen außerhalb der Toleranz (2 % Preis, 0 Einheiten Menge).",
+  "draft_subject": "Rückfrage Rechnung RE-2026-1112: Preis- und Mengenabweichung",
+  "draft_body": "Sehr geehrte/r [NAME_1],\n\nIhre Rechnung RE-2026-1112 weicht von unserer Bestellung PO-4512 ab: Position 1 berechnet 412,00 EUR statt 400,00 EUR, Position 2 berechnet 90 m² statt 80 m². Bitte prüfen Sie die Positionen und senden Sie uns eine korrigierte Rechnung. Für Rückfragen erreichen Sie uns unter der bekannten Adresse.\n\nMit freundlichen Grüßen\nKreditorenbuchhaltung"
+}

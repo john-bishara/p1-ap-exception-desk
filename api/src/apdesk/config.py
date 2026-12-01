@@ -1,0 +1,39 @@
+"""Settings from environment variables (see ARCHITECTURE.md, Config flags)."""
+
+from __future__ import annotations
+
+import os
+from dataclasses import dataclass, field
+from decimal import Decimal
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parents[3]
+
+
+def _p(name: str, default: Path) -> Path:
+    v = os.environ.get(name)
+    return Path(v) if v else default
+
+
+@dataclass
+class Settings:
+    mode: str = field(default_factory=lambda: os.environ.get("APDESK_MODE", "offline"))
+    price_tolerance_pct: Decimal = field(
+        default_factory=lambda: Decimal(os.environ.get("APDESK_PRICE_TOLERANCE_PCT", "2"))
+    )
+    qty_tolerance: Decimal = field(default_factory=lambda: Decimal(os.environ.get("APDESK_QTY_TOLERANCE", "0")))
+    data_dir: Path = field(default_factory=lambda: _p("APDESK_DATA_DIR", REPO_ROOT / "data"))
+    outbox_dir: Path = field(default_factory=lambda: _p("APDESK_OUTBOX_DIR", REPO_ROOT / "outbox"))
+    fixtures_dir: Path = field(default_factory=lambda: _p("APDESK_FIXTURES_DIR", REPO_ROOT / "fixtures"))
+    config_dir: Path = field(default_factory=lambda: _p("APDESK_CONFIG_DIR", REPO_ROOT / "config"))
+    token_ttl_s: int = field(default_factory=lambda: int(os.environ.get("APDESK_TOKEN_TTL_S", "300")))
+    live_spend_cap_usd: Decimal = field(
+        default_factory=lambda: Decimal(os.environ.get("APDESK_LIVE_SPEND_CAP_USD", "5"))
+    )
+
+    @property
+    def effective_mode(self) -> str:
+        """Live only when requested AND a key is present; otherwise offline."""
+        if self.mode == "live" and os.environ.get("ANTHROPIC_API_KEY"):
+            return "live"
+        return "offline"

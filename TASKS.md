@@ -11,10 +11,10 @@ Tags: `[S<n>]` = step, **R** = required, *O* = optional.
 - [x] [S1] R Commit `chore: scaffold and control plane`
 
 ### Step 2: Failing tests first
-- [ ] [S2] R Fresh subagent (sees only the fixture schema, label vocabulary, acceptance criteria) writes 6 held-out invoices + POs + expected.json into fixtures/heldout/
-- [ ] [S2] R Demo fixtures: 12 XML + 3 PDF-text/JSON, POs, suppliers, kontierung.csv, extf.toml, llm_recordings, expected.json, injected-instruction fixture
-- [ ] [S2] R Red tests for AC1–AC10 (+ per-rule unit tests, injection test, no-network-send test); confirm they fail on missing behaviour, not import errors
-- [ ] [S2] R Secret scan; commit `test: acceptance criteria (red)`
+- [x] [S2] R Fresh subagent (sees only the fixture schema, label vocabulary, acceptance criteria) writes 6 held-out invoices + POs + expected.json into fixtures/heldout/
+- [x] [S2] R Demo fixtures: 12 XML + 3 PDF-text/JSON, POs, suppliers, kontierung.csv, extf.toml, llm_recordings, expected.json, injected-instruction fixture
+- [x] [S2] R Red tests for AC1–AC10 (+ per-rule unit tests, injection test, no-network-send test); confirm they fail on missing behaviour, not import errors
+- [x] [S2] R Secret scan; commit `test: acceptance criteria (red)`
 
 ### Step 3: Core backend (one commit per checkbox)
 - [ ] [S3] R UBL + CII parsers → canonical Invoice

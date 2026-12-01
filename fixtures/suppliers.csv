@@ -1,0 +1,7 @@
+supplier_id,name,vat_id,iban,contact_name,contact_email,contact_phone
+S01,Fernwald Bautechnik GmbH,DE811000001,DE55000010010001234501,Greta Halbmond,g.halbmond@fernwald-bau.example,+49 30 0000 1101
+S02,Nordquell Bürobedarf GmbH,DE811000002,DE63000010020001234502,Tobias Krähenfeld,t.kraehenfeld@nordquell.example,+49 40 0000 1102
+S03,Rheinsicht Logistik GmbH,DE811000003,DE71000010030001234503,Mira Sandhofer,m.sandhofer@rheinsicht-log.example,+49 221 0000 1103
+S04,Gipfelwerk Maschinenteile GmbH,DE811000004,DE79000010040001234504,Lars Ebereschen,l.ebereschen@gipfelwerk.example,+49 89 0000 1104
+S05,Kranichsee IT-Service GmbH,DE811000005,DE87000010050001234505,Ida Wolkenstein,i.wolkenstein@kranichsee-it.example,+49 69 0000 1105
+S06,Lindgrün Gebäudeservice GmbH,DE811000006,DE95000010060001234506,Ole Brachvogel,o.brachvogel@lindgruen.example,+49 711 0000 1106

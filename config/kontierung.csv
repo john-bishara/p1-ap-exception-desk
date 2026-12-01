@@ -1,0 +1,9 @@
+# BEISPIEL / EXAMPLE - confirm every account and BU key with your Steuerberater. SKR04, synthetic.
+supplier_id,kreditor_konto,gegenkonto,bu_schluessel,buchungstext_prefix
+S01,70001,5900,,Fremdleistungen
+S02,70002,6815,,Bürobedarf
+S03,70003,5800,,Fracht
+S04,70004,5400,,Wareneingang
+S05,70005,6495,,IT-Service
+S06,70006,6330,,Reinigung
+*,70099,6300,,Sonstige Kosten

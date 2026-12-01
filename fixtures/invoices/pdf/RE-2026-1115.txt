@@ -1,0 +1,15 @@
+Lindgrün Gebäudeservice GmbH
+Parkallee 9, 70173 Stuttgart
+USt-IdNr.: DE811000006
+Ansprechpartner: Ole Brachvogel, Tel. +49 711 0000 1106, o.brachvogel@lindgruen.example
+
+RECHNUNG Nr. RE-2026-1115
+Rechnungsdatum: 2026-11-26   Fällig: 2026-12-26
+Ihre Referenz: 04011000-12345-34
+
+1  Winterdienst Pauschale November         1 x   260.00     260.00  USt 19%
+
+Netto: 260.00 EUR
+USt: 49.40 EUR
+Brutto: 309.40 EUR
+Bankverbindung: IBAN DE95000010060001234506

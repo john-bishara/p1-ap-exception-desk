@@ -1,0 +1,7 @@
+{
+  "exception_id": "EXC-RE-2026-1111",
+  "model": "recorded (offline demo)",
+  "explanation_de": "Position 1 (Rillenkugellager 6204) wurde mit 60 Stück berechnet, bestellt wurden 50 Stück. Die Mengentoleranz beträgt 0 Einheiten. Die Rechnung bleibt angehalten, bis die Mehrmenge geklärt ist.",
+  "draft_subject": "Rückfrage Rechnung RE-2026-1111: Mengenabweichung Position 1",
+  "draft_body": "Sehr geehrte/r [NAME_1],\n\nin Ihrer Rechnung RE-2026-1111 berechnen Sie für Position 1 (Rillenkugellager 6204) 60 Stück, unsere Bestellung PO-4511 umfasst 50 Stück. Bitte prüfen Sie die Liefermenge und senden Sie ggf. eine Gutschrift oder korrigierte Rechnung.\n\nMit freundlichen Grüßen\nKreditorenbuchhaltung"
+}

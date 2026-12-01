@@ -1,0 +1,8 @@
+{
+  "RE-HO-2026-001": {"label": "clean", "rules": [], "variance_lines": []},
+  "RE-HO-2026-002": {"label": "po_variance", "rules": [], "variance_lines": [2]},
+  "RE-HO-2026-003": {"label": "validation_error", "rules": ["BR-CO-15"], "variance_lines": []},
+  "RE-HO-2026-004": {"label": "clean", "rules": [], "variance_lines": []},
+  "RE-HO-2026-005": {"label": "po_variance", "rules": [], "variance_lines": [2]},
+  "RE-HO-2026-006": {"label": "validation_error", "rules": ["BR-DE-15"], "variance_lines": []}
+}
