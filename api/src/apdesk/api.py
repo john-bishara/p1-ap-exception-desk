@@ -7,7 +7,10 @@ from contextlib import asynccontextmanager
 from functools import wraps
 from typing import Any, Literal, ParamSpec, TypeVar
 
+import hmac
+
 from fastapi import FastAPI, Header, HTTPException, Query, Request
+from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, Field
 
@@ -32,6 +35,8 @@ class DraftEdit(BaseModel):
     body: str = Field(max_length=20_000)
     subject: str | None = Field(default=None, max_length=300)
 
+
+MAX_BODY = 1_000_000
 
 ROI_DEFAULTS = {
     "formula": "invoices_per_month × exception_rate × minutes_saved_per_exception / 60 × loaded_hourly_cost",
@@ -86,6 +91,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         yield
 
     app = FastAPI(title="AP Exception Desk API", version="0.1.0", lifespan=lifespan)
+    app.state.settings = s
+    # DNS-rebinding guard: only local / compose host names are served.
+    app.add_middleware(
+        TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1", "[::1]", "api", "testserver"]
+    )
+
+    @app.middleware("http")
+    async def body_limit(request: Request, call_next: Any) -> Any:
+        if int(request.headers.get("content-length") or 0) > MAX_BODY:
+            return JSONResponse({"detail": "request body too large"}, status_code=413)
+        return await call_next(request)
 
     def desk() -> Desk:
         if "desk" not in holder:
@@ -135,7 +151,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.post("/api/approval-tokens")
     @_errors
-    def issue_token(body: TokenBody) -> dict[str, Any]:
+    def issue_token(
+        body: TokenBody, x_desk_ui_secret: str | None = Header(default=None)
+    ) -> dict[str, Any]:
+        # Only the UI proxy holds this per-install secret and adds it for same-origin browser clicks.
+        # MCP clients, n8n and other API callers cannot mint approval tokens.
+        if not x_desk_ui_secret or not hmac.compare_digest(x_desk_ui_secret, desk().ui_secret):
+            desk().store.audit("token_issue_denied", body.action, body.target_id, "missing/invalid UI secret")
+            raise HTTPException(403, "approval tokens are issued only to the desk UI")
         if body.action not in ACTIONS:
             raise ValueError("unknown action")
         _check_id(body.target_id)

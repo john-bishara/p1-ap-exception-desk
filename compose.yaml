@@ -3,7 +3,7 @@ services:
   api:
     build: ./api
     ports:
-      - "8001:8001"
+      - "127.0.0.1:8001:8001"
     environment:
       APDESK_MODE: ${APDESK_MODE:-offline}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
@@ -20,9 +20,12 @@ services:
   ui:
     build: ./ui
     ports:
-      - "3001:3001"
+      - "127.0.0.1:3001:3001"
     environment:
       API_URL: http://api:8001
+      APDESK_UI_SECRET_FILE: /shared/db/ui_secret
+    volumes:
+      - apdesk-data:/shared:ro
     depends_on:
       api:
         condition: service_healthy

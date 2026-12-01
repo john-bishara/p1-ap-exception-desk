@@ -37,7 +37,7 @@ def test_dockerignore_excludes_env() -> None:
 def test_compose_has_healthchecks_ports_and_readonly_fixtures() -> None:
     c = (REPO_ROOT / "compose.yaml").read_text()
     assert c.count("healthcheck:") == 2
-    assert '"8001:8001"' in c and '"3001:3001"' in c
+    assert '"127.0.0.1:8001:8001"' in c and '"127.0.0.1:3001:3001"' in c  # loopback only
     assert "./fixtures:/app/fixtures:ro" in c
 
 

@@ -44,8 +44,17 @@ def ingested(client: TestClient) -> TestClient:
     return client
 
 
+def ui_secret(client: TestClient) -> str:
+    return (Path(client.app.state.settings.data_dir) / "ui_secret").read_text(encoding="utf-8").strip()  # type: ignore[attr-defined]
+
+
 def token(client: TestClient, action: str, target_id: str) -> str:
-    r = client.post("/api/approval-tokens", json={"action": action, "target_id": target_id})
+    """Simulates the UI proxy: the human click path, which carries the per-install UI secret."""
+    r = client.post(
+        "/api/approval-tokens",
+        json={"action": action, "target_id": target_id},
+        headers={"X-Desk-UI-Secret": ui_secret(client)},
+    )
     assert r.status_code == 200, r.text
     return str(r.json()["token"])
 

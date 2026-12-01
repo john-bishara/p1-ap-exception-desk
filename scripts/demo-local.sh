@@ -4,6 +4,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 export APDESK_MODE="${APDESK_MODE:-offline}"
+export APDESK_UI_SECRET_FILE="$(pwd)/data/ui_secret"
 uv sync --project api --no-dev >/dev/null
 uv run --project api python -m uvicorn apdesk.api:app --host 127.0.0.1 --port 8001 &
 API_PID=$!

@@ -5,6 +5,7 @@ from __future__ import annotations
 import csv
 import json
 import re
+import secrets
 import time
 from dataclasses import dataclass
 from pathlib import Path
@@ -58,6 +59,15 @@ class Desk:
         self.store = Store(settings.data_dir / "apdesk.db")
         self.approvals = Approvals(self.store, settings.token_ttl_s)
         self.provider = provider or make_provider(settings)
+        self.ui_secret = self._ui_secret()
+
+    def _ui_secret(self) -> str:
+        """Per-install secret shared only with the UI proxy (file in the private data dir, never in git/images)."""
+        p = self.s.data_dir / "ui_secret"
+        if not p.is_file():
+            p.write_text(secrets.token_urlsafe(32), encoding="utf-8")
+            p.chmod(0o644)  # readable by the UI container user via the private data volume
+        return p.read_text(encoding="utf-8").strip()
 
     # ------------------------------------------------------------ ingest
     def batch_dir(self, batch: str) -> Path:

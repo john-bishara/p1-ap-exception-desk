@@ -41,3 +41,20 @@ def test_bad_file_does_not_abort_batch(settings: Settings, tmp_path: Path) -> No
         body = c.post("/api/invoices/ingest", json={"batch": "demo"}).json()
         assert body["counts"]["total"] == 15
         assert {e["file"] for e in body["file_errors"]} == {"broken.xml", "xxe.xml"}
+
+
+def test_token_issuance_requires_ui_secret(ingested: TestClient) -> None:
+    body = {"action": "approve_draft", "target_id": "DR-RE-2026-1103"}
+    assert ingested.post("/api/approval-tokens", json=body).status_code == 403
+    assert ingested.post("/api/approval-tokens", json=body, headers={"X-Desk-UI-Secret": "guess"}).status_code == 403  # pragma: allowlist secret
+    audit = ingested.get("/api/audit").json()
+    assert any(a["event"] == "token_issue_denied" for a in audit)
+
+
+def test_untrusted_host_rejected(client: TestClient) -> None:
+    assert client.get("/api/health", headers={"host": "evil.example"}).status_code == 400
+
+
+def test_oversized_body_rejected(ingested: TestClient) -> None:
+    big = "x" * 1_100_000
+    assert ingested.put("/api/drafts/DR-RE-2026-1103", json={"body": big}).status_code == 413

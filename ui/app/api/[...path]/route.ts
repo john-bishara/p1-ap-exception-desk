@@ -1,6 +1,13 @@
 // Runtime proxy: /api/* -> backend. API_URL is read per request (compose: http://api:8001,
 // demo-local: http://127.0.0.1:8001), never baked in at build time. Only the fixed backend is reachable.
+//
+// Security (docs/SECURITY.md):
+// - Host allowlist (DNS-rebinding guard): only localhost:3001 / 127.0.0.1:3001 by default (UI_ALLOWED_HOSTS).
+// - Approval tokens: the backend issues them only with the per-install UI secret. This proxy adds the secret
+//   ONLY to same-origin browser POSTs to /api/approval-tokens (a human click in this UI).
+import { readFileSync } from "node:fs";
 import { NextRequest } from "next/server";
+import { allowedHosts, isSameOriginClick } from "@/lib/proxy-guard";
 
 export const dynamic = "force-dynamic";
 
@@ -11,7 +18,22 @@ function backend(): string {
   return (process.env.API_URL ?? "http://localhost:8001").replace(/\/+$/, "");
 }
 
+function uiSecret(): string | null {
+  const file = process.env.APDESK_UI_SECRET_FILE;
+  if (!file) return null;
+  try {
+    return readFileSync(file, "utf-8").trim() || null;
+  } catch {
+    return null;
+  }
+}
+
 async function proxy(req: NextRequest, ctx: { params: Promise<{ path: string[] }> }): Promise<Response> {
+  const hosts = allowedHosts();
+  const host = (req.headers.get("host") ?? "").toLowerCase();
+  if (!hosts.includes(host)) {
+    return Response.json({ detail: "host not allowed" }, { status: 400 });
+  }
   const { path } = await ctx.params;
   if (path.some((p) => p === ".." || p === "." || p.includes("/") || p.includes("\\"))) {
     return Response.json({ detail: "invalid path" }, { status: 400 });
@@ -21,6 +43,13 @@ async function proxy(req: NextRequest, ctx: { params: Promise<{ path: string[] }
   for (const h of FORWARD_REQ) {
     const v = req.headers.get(h);
     if (v) headers.set(h, v);
+  }
+  if (req.method === "POST" && path.join("/") === "approval-tokens") {
+    const secret = uiSecret();
+    if (!secret || !isSameOriginClick(req.headers, hosts)) {
+      return Response.json({ detail: "approval tokens are issued only for clicks in this UI" }, { status: 403 });
+    }
+    headers.set("x-desk-ui-secret", secret);
   }
   const init: RequestInit = { method: req.method, headers, cache: "no-store", redirect: "manual" };
   if (req.method !== "GET" && req.method !== "HEAD") init.body = await req.arrayBuffer();
