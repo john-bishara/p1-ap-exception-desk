@@ -1,9 +1,10 @@
-"""PO price/quantity matching with tolerances."""
+"""PO price/quantity matching with tolerances (default: price 2 %, quantity 0 units)."""
 
 from __future__ import annotations
 
+import csv
 from dataclasses import dataclass
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 
 from apdesk.models import Invoice, LineDiff
@@ -23,10 +24,55 @@ class PoLine:
 
 
 def load_pos(path: Path) -> dict[str, list[PoLine]]:
-    raise NotImplementedError
+    pos: dict[str, list[PoLine]] = {}
+    with path.open(encoding="utf-8", newline="") as fh:
+        for row in csv.DictReader(fh):
+            line = PoLine(
+                po_number=row["po_number"].strip(),
+                line_no=int(row["line_no"]),
+                item_id=row["item_id"].strip(),
+                description=row["description"],
+                quantity=Decimal(row["quantity"]),
+                unit=row["unit"],
+                unit_price_net=Decimal(row["unit_price_net"]),
+                currency=row["currency"],
+                supplier_id=row["supplier_id"],
+            )
+            pos.setdefault(line.po_number, []).append(line)
+    return pos
 
 
-def match(
-    inv: Invoice, pos: dict[str, list[PoLine]], price_tol_pct: Decimal, qty_tol: Decimal
-) -> list[LineDiff]:
-    raise NotImplementedError
+def _pct(ordered: Decimal, invoiced: Decimal) -> Decimal:
+    if ordered == 0:
+        return Decimal("100.00")
+    return ((invoiced - ordered) / ordered * 100).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+
+
+def match(inv: Invoice, pos: dict[str, list[PoLine]], price_tol_pct: Decimal, qty_tol: Decimal) -> list[LineDiff]:
+    """Line-level diff against the referenced PO. No PO reference (BT-13) -> matching is skipped."""
+    if not inv.po_reference:
+        return []
+    po_lines = pos.get(inv.po_reference, [])
+    by_item = {p.item_id: p for p in po_lines}
+    price_tol = f"±{price_tol_pct} % Preis"
+    qty_tol_s = f"±{qty_tol} Einheiten Menge"
+    diffs: list[LineDiff] = []
+    for ln in inv.lines:
+        line_id = ln.line_id or "?"
+        po = by_item.get(ln.item_id or "")
+        if po is None:
+            diffs.append(LineDiff(line_id=line_id, item_id=ln.item_id, po_number=inv.po_reference, po_line_no=None,
+                                  kind="unmatched_line", ordered=None, invoiced=ln.quantity, deviation_pct=None,
+                                  tolerance="Position nicht in der Bestellung"))
+            continue
+        if ln.unit_price is not None:
+            pct = _pct(po.unit_price_net, ln.unit_price)
+            if abs(pct) > price_tol_pct:
+                diffs.append(LineDiff(line_id=line_id, item_id=ln.item_id, po_number=po.po_number,
+                                      po_line_no=po.line_no, kind="price", ordered=po.unit_price_net,
+                                      invoiced=ln.unit_price, deviation_pct=pct, tolerance=price_tol))
+        if ln.quantity is not None and abs(ln.quantity - po.quantity) > qty_tol:
+            diffs.append(LineDiff(line_id=line_id, item_id=ln.item_id, po_number=po.po_number, po_line_no=po.line_no,
+                                  kind="quantity", ordered=po.quantity, invoiced=ln.quantity,
+                                  deviation_pct=_pct(po.quantity, ln.quantity), tolerance=qty_tol_s))
+    return diffs
