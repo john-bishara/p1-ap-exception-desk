@@ -219,7 +219,16 @@ export default function Desk() {
               {ordered.map((i) => (
                 <li key={i.invoice_id}>
                   <button
-                    onClick={() => setSelected(i.invoice_id)}
+                    onClick={() => {
+                      setSelected(i.invoice_id);
+                      // Single-column layout: the voucher sits below the queue, so bring it into view.
+                      if (window.matchMedia("(max-width: 1023px)").matches) {
+                        const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+                        requestAnimationFrame(() =>
+                          document.getElementById("voucher")?.scrollIntoView({ behavior: reduce ? "auto" : "smooth" }),
+                        );
+                      }
+                    }}
                     aria-current={selected === i.invoice_id}
                     className={`grid w-full grid-cols-[1fr_auto] items-center gap-2 px-4 py-3 text-left hover:bg-paper ${selected === i.invoice_id ? "bg-paper shadow-[inset_4px_0_0_var(--color-ink)]" : ""}`}
                   >
@@ -239,7 +248,7 @@ export default function Desk() {
         </section>
 
         {/* Voucher */}
-        <section aria-label="Invoice detail" className="min-w-0">
+        <section id="voucher" aria-label="Invoice detail" className="min-w-0 scroll-mt-4">
           <h2 className="mb-2 text-xl font-semibold">Voucher</h2>
           {!current ? (
             <div className="sheet p-5 text-ink-soft">Select an invoice from the queue. Exceptions are listed first.</div>
