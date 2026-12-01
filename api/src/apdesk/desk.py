@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import csv
+import hashlib
 import json
 import re
 import secrets
@@ -66,7 +67,7 @@ class Desk:
         p = self.s.data_dir / "ui_secret"
         if not p.is_file():
             p.write_text(secrets.token_urlsafe(32), encoding="utf-8")
-            p.chmod(0o644)  # readable by the UI container user via the private data volume
+            p.chmod(0o600)  # owner only; in compose the UI container runs as the same uid (10001)
         return p.read_text(encoding="utf-8").strip()
 
     # ------------------------------------------------------------ ingest
@@ -87,68 +88,123 @@ class Desk:
         errors: list[dict[str, str]] = []
         for f in files:
             try:
-                inv = parse_invoice(f)
-            except (ValueError, OSError) as exc:  # one bad file must not abort the batch
-                errors.append({"file": f.name, "error": str(exc)[:300]})
-                continue
-            iid = inv.invoice_id or f.stem
-            if not valid_id(iid):
-                errors.append(
-                    {"file": f.name, "error": "invoice number not usable as an id (A-Z, 0-9, . _ -)"}
-                )
-                continue
-            failures = validate(inv)
-            diffs = [] if failures else match(inv, pos, self.s.price_tolerance_pct, self.s.qty_tolerance)
-            label = classify(failures, diffs)
-            sup = self._supplier_for(inv, suppliers, pos)
-            new_json = inv.model_dump_json()
-            old = self.store.one("SELECT invoice_json FROM invoices WHERE invoice_id = ?", (iid,))
-            if old and old["invoice_json"] != new_json:
-                # Content changed: any earlier human release no longer applies, and unapproved AI drafts are stale.
-                self.store.audit("invoice_changed_on_reingest", None, iid, "release revoked")
-                stale = self.store.all(
-                    "SELECT d.id FROM drafts d JOIN exceptions e ON d.exception_id = e.id"
-                    " WHERE e.invoice_id = ? AND d.status = 'draft'",
-                    (iid,),
-                )
-                for d in stale:
-                    self.store.execute("DELETE FROM drafts WHERE id = ?", (d["id"],))
-                if stale:
-                    self.store.execute("DELETE FROM exceptions WHERE invoice_id = ?", (iid,))
-            self.store.execute(
-                "INSERT INTO invoices (invoice_id, batch, label, supplier_id, invoice_json, failures_json, diffs_json)"
-                " VALUES (?,?,?,?,?,?,?) ON CONFLICT(invoice_id) DO UPDATE SET batch=excluded.batch,"
-                " label=excluded.label, supplier_id=excluded.supplier_id,"
-                " released=CASE WHEN invoices.invoice_json = excluded.invoice_json THEN invoices.released ELSE 0 END,"
-                " invoice_json=excluded.invoice_json,"
-                " failures_json=excluded.failures_json, diffs_json=excluded.diffs_json",
-                (
-                    iid,
-                    batch,
-                    label,
-                    sup.supplier_id if sup else "*",
-                    new_json,
-                    Store.dumps([x.model_dump() for x in failures]),
-                    Store.dumps([x.model_dump() for x in diffs]),
-                ),
-            )
-            if label != "clean":
-                self._explain(iid, inv, failures, diffs, sup, suppliers)
-            results.append(
-                {
-                    "invoice_id": iid,
-                    "label": label,
-                    "syntax": inv.syntax,
-                    "failures": [x.model_dump(mode="json") for x in failures],
-                    "diffs": [x.model_dump(mode="json") for x in diffs],
-                }
-            )
+                results.append(self._ingest_one(f, batch, pos, suppliers))
+            except Exception as exc:  # noqa: BLE001 - one bad file (parse, rules, AI step) must not abort the batch
+                errors.append({"file": f.name, "error": f"{type(exc).__name__}: {str(exc)[:300]}"})
         labels = ("clean", "validation_error", "po_variance")
         counts = {"total": len(results)} | {
             lab: sum(1 for r in results if r["label"] == lab) for lab in labels
         }
         self.store.audit("ingest", None, batch, Store.dumps({**counts, "file_errors": len(errors)}))
         return {"batch": batch, "counts": counts, "invoices": results, "file_errors": errors}
+
+    def _ingest_one(
+        self, f: Path, batch: str, pos: dict[str, list[PoLine]], suppliers: list[Supplier]
+    ) -> dict[str, Any]:
+        inv = parse_invoice(f)
+        iid = inv.invoice_id or f.stem
+        if not valid_id(iid):
+            raise ValueError("invoice number not usable as an id (A-Z, 0-9, . _ -)")
+        failures = validate(inv)
+        sup = self._supplier_for(inv, suppliers, pos)
+        diffs: list[LineDiff] = []
+        if not failures:
+            diffs = match(inv, pos, self.s.price_tolerance_pct, self.s.qty_tolerance)
+            diffs += self._identity_checks(inv, sup, pos)
+        label = classify(failures, diffs)
+        new_json = inv.model_dump_json()
+        old = self.store.one("SELECT invoice_json FROM invoices WHERE invoice_id = ?", (iid,))
+        if old and old["invoice_json"] != new_json:
+            self._retire_exception(iid)
+        self.store.execute(
+            "INSERT INTO invoices (invoice_id, batch, label, supplier_id, invoice_json, failures_json, diffs_json)"
+            " VALUES (?,?,?,?,?,?,?) ON CONFLICT(invoice_id) DO UPDATE SET batch=excluded.batch,"
+            " label=excluded.label, supplier_id=excluded.supplier_id,"
+            " released=CASE WHEN invoices.invoice_json = excluded.invoice_json THEN invoices.released ELSE 0 END,"
+            " invoice_json=excluded.invoice_json,"
+            " failures_json=excluded.failures_json, diffs_json=excluded.diffs_json",
+            (
+                iid,
+                batch,
+                label,
+                sup.supplier_id if sup else "*",
+                new_json,
+                Store.dumps([x.model_dump() for x in failures]),
+                Store.dumps([x.model_dump() for x in diffs]),
+            ),
+        )
+        if label != "clean":
+            self._explain(iid, inv, failures, diffs, sup, suppliers)
+        return {
+            "invoice_id": iid,
+            "label": label,
+            "syntax": inv.syntax,
+            "failures": [x.model_dump(mode="json") for x in failures],
+            "diffs": [x.model_dump(mode="json") for x in diffs],
+        }
+
+    def _identity_checks(
+        self, inv: Invoice, sup: Supplier | None, pos: dict[str, list[PoLine]]
+    ) -> list[LineDiff]:
+        """Who is billing and where the money goes: the PO's supplier and the master-data IBAN must match."""
+        out: list[LineDiff] = []
+        if sup and inv.po_reference and pos.get(inv.po_reference):
+            po_sup = pos[inv.po_reference][0].supplier_id
+            if po_sup != sup.supplier_id:
+                out.append(
+                    LineDiff(
+                        line_id="-",
+                        item_id=None,
+                        po_number=inv.po_reference,
+                        po_line_no=None,
+                        kind="supplier",
+                        ordered=None,
+                        invoiced=None,
+                        deviation_pct=None,
+                        tolerance=f"Bestellung gehört zu {po_sup}, Rechnung von {sup.supplier_id}",
+                    )
+                )
+        if sup and sup.iban and inv.iban:
+            norm = lambda s: s.replace(" ", "").upper()  # noqa: E731
+            if norm(inv.iban) != norm(sup.iban):
+                out.append(
+                    LineDiff(
+                        line_id="-",
+                        item_id=None,
+                        po_number=inv.po_reference or "-",
+                        po_line_no=None,
+                        kind="iban",
+                        ordered=None,
+                        invoiced=None,
+                        deviation_pct=None,
+                        tolerance="IBAN weicht von den Lieferanten-Stammdaten ab",
+                    )
+                )
+        return out
+
+    def _retire_exception(self, iid: str) -> None:
+        """Content changed on re-ingest: the earlier release no longer applies; old AI output is retired.
+
+        Approved drafts stay in the outbox history under a versioned id; open or rejected ones are deleted,
+        so a fresh explanation and draft are generated for the new content.
+        """
+        self.store.audit("invoice_changed_on_reingest", None, iid, "release revoked, exception retired")
+        suffix = f"-v{int(time.time() * 1000)}"
+        for d in self.store.all(
+            "SELECT d.id, d.status FROM drafts d JOIN exceptions e ON d.exception_id = e.id WHERE e.invoice_id = ?",
+            (iid,),
+        ):
+            if d["status"] == "approved_for_send":
+                self.store.execute(
+                    "UPDATE drafts SET id = ?, exception_id = exception_id || ? WHERE id = ?",
+                    (d["id"] + suffix, suffix, d["id"]),
+                )
+            else:
+                self.store.execute("DELETE FROM drafts WHERE id = ?", (d["id"],))
+        self.store.execute(
+            "UPDATE exceptions SET id = id || ?, invoice_id = invoice_id || ? WHERE invoice_id = ?",
+            (suffix, suffix, iid),
+        )
 
     @staticmethod
     def _supplier_for(
@@ -218,7 +274,7 @@ class Desk:
                 exc_id,
                 "draft",
                 recipient,
-                out.draft_subject,
+                _one_line(reidentify(out.draft_subject, mapping)),
                 reidentify(out.draft_body, mapping),
                 time.time(),
             ),
@@ -231,22 +287,20 @@ class Desk:
         def esc(v: object) -> str:
             return str(v if v is not None else "-").replace("<", "‹").replace(">", "›")
 
+        # Outside the block: only values this desk controls (rule IDs from RULES, diff kinds, counts).
         facts = [
             f"Rechnung {esc(inv.invoice_id)}.",
-            "Regelverstöße: " + (esc("; ".join(f"{f.rule_id}: {f.message}" for f in failures)) or "keine"),
-            "Bestellabweichungen: "
-            + (
-                esc(
-                    "; ".join(
-                        f"Position {d.line_id} {d.kind}: bestellt {d.ordered}, berechnet {d.invoiced}, "
-                        f"Abweichung {d.deviation_pct} %, Toleranz {d.tolerance}"
-                        for d in diffs
-                    )
-                )
-                or "keine"
-            ),
+            "Regelverstöße: " + (", ".join(sorted({f.rule_id for f in failures})) or "keine"),
+            "Bestellabweichungen: " + (", ".join(sorted({d.kind for d in diffs})) or "keine"),
+            "Details zu Regeln und Abweichungen stehen im Datenblock.",
         ]
         data = [
+            *(f"Regel {f.rule_id}: {esc(f.message)}" for f in failures),
+            *(
+                f"Abweichung Position {esc(d.line_id)} {d.kind}: bestellt {esc(d.ordered)}, berechnet "
+                f"{esc(d.invoiced)}, Abweichung {esc(d.deviation_pct)} %, Toleranz {esc(d.tolerance)}"
+                for d in diffs
+            ),
             f"Lieferant: {esc(inv.seller.name)}",
             f"Ansprechpartner: {esc(inv.seller.contact_name)}, E-Mail {esc(inv.seller.contact_email)}, "
             f"Telefon {esc(inv.seller.contact_phone)}",
@@ -348,10 +402,21 @@ class Desk:
         self.store.audit("draft_edited", None, draft_id)
         return self.draft(draft_id)
 
+    @staticmethod
+    def _draft_fingerprint(d: dict[str, Any]) -> str:
+        return hashlib.sha256(f"{d['recipient']}\n{d['subject']}\n{d['body']}".encode()).hexdigest()
+
+    def issue_token(self, action: str, target_id: str) -> str:
+        """Issue a human-approval token. An approve token is bound to the exact draft text shown right now."""
+        fingerprint = ""
+        if action == "approve_draft":
+            fingerprint = self._draft_fingerprint(self.draft(target_id))
+        return self.approvals.issue(action, target_id, fingerprint)
+
     def approve_draft(self, draft_id: str, token: str | None) -> dict[str, Any]:
         """The ONLY transition to approved_for_send. Writes the outbox file; never sends anything."""
         d = self.draft(draft_id)
-        self.approvals.consume(token, "approve_draft", draft_id)
+        self.approvals.consume(token, "approve_draft", draft_id, self._draft_fingerprint(d))
         if d["status"] != "draft":
             raise Conflict(f"draft is {d['status']}")
         self.store.execute(

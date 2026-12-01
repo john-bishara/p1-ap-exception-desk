@@ -55,11 +55,33 @@ def match(
     if not inv.po_reference:
         return []
     po_lines = pos.get(inv.po_reference, [])
-    by_item = {p.item_id: p for p in po_lines}
+    by_item: dict[str, PoLine] = {}
+    ordered_qty: dict[str, Decimal] = {}
+    for p in po_lines:  # an item may appear on several PO lines: compare against the total
+        by_item.setdefault(p.item_id, p)
+        ordered_qty[p.item_id] = ordered_qty.get(p.item_id, Decimal(0)) + p.quantity
+    invoiced_qty: dict[str, Decimal] = {}
+    last_line: dict[str, str] = {}
     price_tol = f"±{price_tol_pct} % Preis"
     qty_tol_s = f"±{qty_tol} Einheiten Menge"
     diffs: list[LineDiff] = []
     for ln in inv.lines:
+        if ln.quantity is not None and ln.unit_price is not None and ln.net_amount is not None:
+            expected_net = (ln.quantity * ln.unit_price).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+            if abs(ln.net_amount - expected_net) > Decimal("0.01"):
+                diffs.append(
+                    LineDiff(
+                        line_id=ln.line_id or "?",
+                        item_id=ln.item_id,
+                        po_number=inv.po_reference,
+                        po_line_no=None,
+                        kind="line_amount",
+                        ordered=expected_net,
+                        invoiced=ln.net_amount,
+                        deviation_pct=_pct(expected_net, ln.net_amount) if expected_net else None,
+                        tolerance="Menge × Preis ±0,01",
+                    )
+                )
         line_id = ln.line_id or "?"
         po = by_item.get(ln.item_id or "")
         if po is None:
@@ -93,17 +115,23 @@ def match(
                         tolerance=price_tol,
                     )
                 )
-        if ln.quantity is not None and abs(ln.quantity - po.quantity) > qty_tol:
+        if ln.quantity is not None:
+            invoiced_qty[po.item_id] = invoiced_qty.get(po.item_id, Decimal(0)) + ln.quantity
+            last_line[po.item_id] = line_id
+    # Quantity per item, summed over all invoice lines: the same PO line cannot be billed twice.
+    for item, qty in invoiced_qty.items():
+        po = by_item[item]
+        if abs(qty - ordered_qty[item]) > qty_tol:
             diffs.append(
                 LineDiff(
-                    line_id=line_id,
-                    item_id=ln.item_id,
+                    line_id=last_line[item],
+                    item_id=item,
                     po_number=po.po_number,
                     po_line_no=po.line_no,
                     kind="quantity",
-                    ordered=po.quantity,
-                    invoiced=ln.quantity,
-                    deviation_pct=_pct(po.quantity, ln.quantity),
+                    ordered=ordered_qty[item],
+                    invoiced=qty,
+                    deviation_pct=_pct(ordered_qty[item], qty),
                     tolerance=qty_tol_s,
                 )
             )

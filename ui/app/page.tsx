@@ -38,11 +38,14 @@ function AiTag() {
 function diffKindText(kind: LineDiff["kind"]) {
   if (kind === "price") return "Unit price";
   if (kind === "quantity") return "Quantity";
+  if (kind === "line_amount") return "Line amount ≠ qty × price";
+  if (kind === "supplier") return "Order belongs to another supplier";
+  if (kind === "iban") return "IBAN differs from supplier master data";
   return "Not on order";
 }
 
 function diffValue(d: LineDiff, v: string | null) {
-  return d.kind === "price" ? eur(v) : (v ?? "–");
+  return d.kind === "price" || d.kind === "line_amount" ? eur(v) : (v ?? "–");
 }
 
 function diffPct(d: LineDiff) {
@@ -71,6 +74,7 @@ export default function Desk() {
   const [outbox, setOutbox] = useState<OutboxItem[]>([]);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string>("");
+  const [automationToken, setAutomationToken] = useState<string | null>(null);
   const [exported, setExported] = useState<{ filename: string; text: string; lines: number } | null>(null);
 
   const refresh = useCallback(async () => {
@@ -88,12 +92,20 @@ export default function Desk() {
 
   useEffect(() => {
     setExc(null);
-    if (current?.exception_id) {
-      api.exception(current.exception_id).then((e) => {
+    const id = current?.exception_id;
+    if (!id) return;
+    let stale = false; // a slower response for a previously selected invoice must never be shown
+    api
+      .exception(id)
+      .then((e) => {
+        if (stale) return;
         setExc(e);
         setDraftBody(e.draft?.body ?? "");
-      });
-    }
+      })
+      .catch((e: Error) => !stale && setNotice(`Could not load the exception: ${e.message}`));
+    return () => {
+      stale = true;
+    };
   }, [current?.exception_id, current?.label]);
 
   const counts = useMemo(() => {
@@ -152,6 +164,14 @@ export default function Desk() {
       await api.release(current.invoice_id);
       await refresh();
       return `${current.invoice_id} released for export.`;
+    });
+
+  // For n8n / MCP: a human click issues a one-time export token (5 min) to paste into the automation.
+  const issueAutomationToken = () =>
+    run(async () => {
+      const t = await api.token("export_extf", EXPORT_MONTH);
+      setAutomationToken(t);
+      return "One-time export token issued. It works once and expires in 5 minutes.";
     });
 
   const doExport = () =>
@@ -429,6 +449,19 @@ export default function Desk() {
             Export DATEV EXTF (Nov 2026)
           </button>
           <p className="mt-2 text-sm">Follows DATEV&apos;s published format; not DATEV-certified.</p>
+          <details className="mt-3 text-sm">
+            <summary className="cursor-pointer font-bold">Approve the export for n8n or an MCP client</summary>
+            <p className="mt-1 text-ink-soft">
+              Automations cannot approve on their own. Issue a one-time token for the Nov 2026 export and paste it
+              into the waiting n8n run or the MCP tool call.
+            </p>
+            <button onClick={issueAutomationToken} disabled={busy} className="mt-2 rounded-sm border-2 border-ink px-3 py-1.5 font-bold disabled:opacity-50">
+              Issue one-time export token
+            </button>
+            {automationToken && (
+              <code data-testid="automation-token" className="mt-2 block break-all bg-paper p-2 text-xs">{automationToken}</code>
+            )}
+          </details>
           {exported && (
             <div className="mt-3">
               <p className="figures text-sm font-bold">{exported.filename}: {exported.lines} booking lines</p>

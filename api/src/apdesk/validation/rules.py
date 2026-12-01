@@ -108,6 +108,20 @@ def br_co_15(inv: Invoice) -> list[RuleFailure]:
     return []
 
 
+def br_co_16(inv: Invoice) -> list[RuleFailure]:
+    """Amount due (BT-115) = total with VAT (BT-112) - paid amount (BT-113) + rounding (BT-114)."""
+    if inv.payable is None:
+        return []
+    expected = _z(inv.tax_inclusive) - _z(inv.prepaid) + _z(inv.rounding)
+    if _neq(inv.payable, expected):
+        return _fail(
+            "BR-CO-16",
+            f"Zahlbetrag (BT-115) {_fmt(inv.payable)} ≠ Brutto − Vorauszahlung + Rundung = {_fmt(expected)}.",
+            "BT-115",
+        )
+    return []
+
+
 def _standard_groups(inv: Invoice) -> dict[Decimal, Decimal]:
     groups: dict[Decimal, Decimal] = {}
     for ln in inv.lines:
@@ -227,6 +241,7 @@ RULES: list[Rule] = [
     Rule("BR-CO-13", "BT-109 = BT-106 - allowances + charges", br_co_13),
     Rule("BR-CO-14", "BT-110 = sum of VAT category tax amounts", br_co_14),
     Rule("BR-CO-15", "BT-112 = BT-109 + BT-110", br_co_15),
+    Rule("BR-CO-16", "BT-115 = BT-112 - BT-113 + BT-114", br_co_16),
     Rule("BR-S-08", "Standard-rated taxable amount per rate matches lines/allowances/charges", br_s_08),
     Rule("BR-S-09", "Standard-rated category tax = taxable amount x rate", br_s_09),
     Rule("BR-S-05", "Standard-rated line VAT rate > 0", _rate_rule("BR-S-05", "S", positive=True)),

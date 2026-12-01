@@ -62,6 +62,14 @@ def load_client_config(path: Path) -> dict[str, object]:
     return tomllib.loads(path.read_text(encoding="utf-8"))
 
 
+EXPORTABLE_TYPE_CODES = {None, "380"}  # commercial invoice; credit notes (381) etc. are held
+
+
+def exportable_kind(inv: Invoice) -> bool:
+    """Only EUR commercial invoices are exported; credit notes and foreign currency are held for a human."""
+    return inv.currency in (None, "EUR") and inv.type_code in EXPORTABLE_TYPE_CODES
+
+
 def parse_month(month: str) -> tuple[int, int]:
     m = MONTH_RE.match(month)
     if not m:
@@ -123,10 +131,12 @@ def build_extf(
     ):
         if inv.issue_date is None or (inv.issue_date.year, inv.issue_date.month) != (year, mon):
             continue
+        if not exportable_kind(inv):
+            continue  # credit notes / foreign currency need the Steuerberater's own convention
         k = kontierung.get(supplier_id) or kontierung["*"]
         row = [""] * len(COLUMNS)
-        gross = inv.payable if inv.payable is not None else inv.tax_inclusive
-        row[0] = _amount(gross or Decimal(0))
+        # Book the invoice total with VAT (BT-112), not the amount due after prepayments (BT-115).
+        row[0] = _amount(inv.tax_inclusive or Decimal(0))
         row[1] = _q("H")
         row[6] = k.kreditor_konto
         row[7] = k.gegenkonto

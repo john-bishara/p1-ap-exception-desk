@@ -92,7 +92,9 @@ class LineDiff(BaseModel):
     item_id: str | None
     po_number: str
     po_line_no: int | None
-    kind: Literal["price", "quantity", "unmatched_line"]
+    # price/quantity: against the PO line; line_amount: net amount != quantity x price;
+    # supplier: PO belongs to another supplier; iban: payee IBAN differs from the supplier master.
+    kind: Literal["price", "quantity", "unmatched_line", "line_amount", "supplier", "iban"]
     ordered: Decimal | None
     invoiced: Decimal | None
     deviation_pct: Decimal | None

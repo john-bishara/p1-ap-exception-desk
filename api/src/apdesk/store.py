@@ -25,7 +25,7 @@ CREATE TABLE IF NOT EXISTS drafts (
 );
 CREATE TABLE IF NOT EXISTS tokens (
   token_hash TEXT PRIMARY KEY, action TEXT NOT NULL, target_id TEXT NOT NULL,
-  expires_at REAL NOT NULL, used INTEGER NOT NULL DEFAULT 0
+  expires_at REAL NOT NULL, used INTEGER NOT NULL DEFAULT 0, fingerprint TEXT NOT NULL DEFAULT ''
 );
 CREATE TABLE IF NOT EXISTS audit (
   id INTEGER PRIMARY KEY AUTOINCREMENT, ts REAL NOT NULL, event TEXT NOT NULL, action TEXT,
@@ -41,6 +41,10 @@ class Store:
         self.db = sqlite3.connect(str(path), check_same_thread=False)
         self.db.row_factory = sqlite3.Row
         self.db.executescript(SCHEMA)
+        cols = {r["name"] for r in self.db.execute("PRAGMA table_info(tokens)").fetchall()}
+        if "fingerprint" not in cols:  # databases created before tokens were bound to content
+            self.db.execute("ALTER TABLE tokens ADD COLUMN fingerprint TEXT NOT NULL DEFAULT ''")
+            self.db.commit()
 
     def execute(self, sql: str, params: tuple[Any, ...] = ()) -> sqlite3.Cursor:
         with self._lock:

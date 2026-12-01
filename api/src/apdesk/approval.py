@@ -28,18 +28,19 @@ class Approvals:
         self.store = store
         self.ttl_s = ttl_s
 
-    def issue(self, action: str, target_id: str) -> str:
+    def issue(self, action: str, target_id: str, fingerprint: str = "") -> str:
+        """`fingerprint` binds the token to the exact content the human saw (e.g. a hash of the draft text)."""
         if action not in ACTIONS:
             raise ValueError(f"unknown action {action!r}")
         token = secrets.token_urlsafe(32)
         self.store.execute(
-            "INSERT INTO tokens (token_hash, action, target_id, expires_at) VALUES (?,?,?,?)",
-            (_h(token), action, target_id, time.time() + self.ttl_s),
+            "INSERT INTO tokens (token_hash, action, target_id, expires_at, fingerprint) VALUES (?,?,?,?,?)",
+            (_h(token), action, target_id, time.time() + self.ttl_s, fingerprint),
         )
         self.store.audit("token_issued", action, target_id)
         return token
 
-    def consume(self, token: str | None, action: str, target_id: str) -> None:
+    def consume(self, token: str | None, action: str, target_id: str, fingerprint: str = "") -> None:
         """Validate and burn a token, or raise TokenError (and log it)."""
         reason = None
         row = self.store.one("SELECT * FROM tokens WHERE token_hash = ?", (_h(token),)) if token else None
@@ -51,6 +52,8 @@ class Approvals:
             reason = "token expired"
         elif row["action"] != action or row["target_id"] != target_id:
             reason = "token bound to a different action/target"
+        elif (row["fingerprint"] or "") != fingerprint:
+            reason = "content changed after the approval was requested"
         if reason:
             self.store.audit("token_rejected", action, target_id, reason)
             raise TokenError(reason)
