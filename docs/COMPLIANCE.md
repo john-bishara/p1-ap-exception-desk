@@ -16,7 +16,8 @@ protection officer and Steuerberater before any production use.
 | 2 | POs, supplier master, Kontierung table → API | business data | local, read-only mount in Docker |
 | 3 | Exception facts → **redactor** → LLM request log | IBAN, email, phone, contact names replaced by placeholders | `data/llm_requests.jsonl` (local) |
 | 4a | Offline mode: redacted request → recorded output lookup | none leaves the machine | local fixtures |
-| 4b | Live mode (opt-in: `APDESK_MODE=live` + key): redacted request → Anthropic Messages API | redacted text only: invoice number, company name, rule IDs, amounts, line descriptions | Anthropic API (USA) |
+| 4b | Live mode (opt-in: `APDESK_MODE=live` + the client's key): redacted request → Anthropic Messages API | redacted text only: invoice number, company name, rule IDs, amounts, line descriptions | Anthropic API (USA) |
+| 4c | `claude-cli` mode (developer testing only, never on client data): redacted request → local Claude Code CLI → Anthropic | same redacted text as 4b | Anthropic, under the developer's own subscription terms |
 | 5 | Placeholders re-inserted locally into the draft | contact name/email | local only |
 | 6 | Approved draft → `outbox/` text file | email draft | local folder; **a human sends it** from their own mail client |
 | 7 | EXTF export → CSV download | booking lines (amount, accounts, invoice no., date) | the human hands it to the Steuerberater |
@@ -57,9 +58,10 @@ SMTP/IMAP use and no non-loopback network connection in the offline flow.
   - No Annex III use (no employment, credit scoring, essential services or biometric decisions).
   - No automated decision with legal effect: classification is rule-based and deterministic, and every
     external action needs a human.
-- **Art. 50 transparency.** All AI-generated text is labelled **"KI-generiert"** in the UI and API
-  (`ai_label`). Outbox files carry an `X-AP-Desk-Content: KI-generiert, von einem Menschen geprüft und
-  freigegeben` header.
+- **Art. 50 transparency.** Text a model wrote is labelled **"KI-generiert"** in the UI and API
+  (`ai_label`, `ai_generated`, `ai_model`); the flag comes from the actual source (a model recording, the
+  live API or the CLI), not from a constant. Template text is labelled "Textvorlage (nicht KI-generiert)".
+  Outbox files carry the same label in their `X-AP-Desk-Content` header.
 - **AI literacy (Art. 4).** The handover includes a German one-page SOP explaining what the AI does and
   does not do.
 
@@ -74,9 +76,10 @@ SMTP/IMAP use and no non-loopback network connection in the offline flow.
 - Rejected tokens are logged in the audit table.
 
 ## 6. Tax and GoBD
-- **No tax advice.** Account (Konto/Gegenkonto) and BU-Schlüssel assignments come **only** from the client's
-  `config/kontierung.csv`, labelled "example — confirm with your Steuerberater", never from the LLM. The
-  posting convention (gross amount, "H" on the creditor account) must be confirmed by the Steuerberater.
+- **No tax advice.** Account (Konto/Gegenkonto) assignments come **only** from the client's
+  `config/kontierung.csv`, BU-Schlüssel / Automatikkonto per VAT rate only from `config/extf.toml`; both are
+  labelled "example — confirm with your Steuerberater", never from the LLM. The posting convention (one
+  gross row per VAT group, "H" on the creditor account) must be confirmed by the Steuerberater.
 - **GoBD.** This tool is **not an archive**.
   - It never modifies or deletes original files: fixtures are mounted read-only in Docker.
   - Originals stay in the client's existing GoBD-compliant archive / DMS.
@@ -87,7 +90,8 @@ SMTP/IMAP use and no non-loopback network connection in the offline flow.
 |---|---|---|
 | **DATEV** (EXTF format) | file format built from DATEV's public developer-portal specification; column-heading row copied from DATEV's published example file | Developer Portal Terms of Use (PDF, 13.08.2024): file-format interfaces may be built without registration or partnership. Portal content only for implementing the interface; no republishing of the spec; **no DATEV logo; no claim of certification or partnership**. UI/README say "follows DATEV's published format; not DATEV-certified". |
 | **KoSIT** xrechnung-testsuite v2026-08-31 | 33 official sample invoices (66 files) as test data | Apache License 2.0; LICENSE and NOTICE.md kept in `fixtures/kosit/standard/`; files unmodified. No claim of KoSIT certification or full EN 16931 validation. |
-| **Anthropic API** | live mode only (opt-in) | Anthropic Commercial Terms of Service, Usage Policy, Data Processing Addendum. Model `claude-sonnet-5-5`; spend capped at USD 5 by config. Not used in the default offline mode. |
+| **Anthropic API** | live mode only (opt-in, the client's own key) | Anthropic Commercial Terms of Service, Usage Policy, Data Processing Addendum. Model `claude-sonnet-5-5`; spend capped at USD 5 by config. Not used in the default offline mode. |
+| **Claude Code CLI** | `claude-cli` mode, developer testing only (used once to record the offline outputs from synthetic fixtures) | The developer's own subscription terms; not a way to process a client's invoices. |
 | **CEN EN 16931 / KoSIT schematron** | rule IDs referenced, rules re-implemented in Python | Rule IDs cited for traceability; no schematron files redistributed. |
 | **n8n** | optional workflow export (JSON) | n8n Sustainable Use License applies to the client's own n8n instance; the export contains no n8n code. |
 | Open-source dependencies | FastAPI, lxml, pydantic, MCP SDK, httpx, anthropic SDK, Next.js, React, Tailwind | permissive licences (MIT/BSD/Apache-2.0). |

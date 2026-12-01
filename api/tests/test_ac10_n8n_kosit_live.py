@@ -49,7 +49,7 @@ def test_kosit_official_sample_parses_with_zero_rule_errors(path: Path) -> None:
 @pytest.mark.live
 def test_live_smoke(settings: Settings) -> None:
     if not os.environ.get("ANTHROPIC_API_KEY"):
-        pytest.skip("live smoke skipped: ANTHROPIC_API_KEY not set (logged in docs/BUDGET.md)")
+        pytest.skip("live smoke skipped: ANTHROPIC_API_KEY not set")
     from apdesk.llm import AnthropicProvider
 
     out = AnthropicProvider(settings).generate("EXC-LIVE-SMOKE", "Antworte mit einem kurzen deutschen Satz.")

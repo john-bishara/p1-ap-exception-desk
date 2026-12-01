@@ -1,7 +1,7 @@
 # SECURITY
 
 ## Step 4 — security-auditor review (2026-12-01)
-The project's `security-auditor` agent definition (`.claude/agents/security-auditor.md`) was created during
+The project's `security-auditor` agent definition (kept with the build logs, not in this repo) was created during
 this session, so the session could not load it as a typed subagent. Its exact brief ran on a read-only
 general-purpose subagent (Read/Grep/Glob only, no edits). Decision D17 in ARCHITECTURE.md.
 
@@ -58,4 +58,11 @@ The Step-8 code review (D26) also raised security-relevant items, all fixed in 0
 - a single-user local tool with the OS account as the trust boundary;
 - sole-trader names in company names;
 - no placeholder-provenance flag.
-Re-tested after the fixes: 172 offline tests pass, and the compose smoke test re-run is recorded in BUDGET.md.
+Re-tested after the fixes: 172 offline tests passed at the time, and the compose smoke test was re-run.
+
+## Second independent review (2026-12-01)
+Findings relevant to security, all with regression tests (`api/tests/test_review2.py`):
+- approve tokens are now bound to the hash of the draft text the UI displayed (the server refuses to issue a token if the stored draft differs), and `PUT /api/drafts/{id}` needs the UI secret (it was unauthenticated);
+- the docs no longer present the proxy header check or the UI secret as authentication: both are a local-demo guard (residual risk 1);
+- a failed AI step can no longer leave a half-ingested invoice (one transaction per invoice);
+- template text is no longer labelled KI-generiert.
