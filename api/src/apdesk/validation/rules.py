@@ -64,32 +64,47 @@ def br_16(inv: Invoice) -> list[RuleFailure]:
 def br_co_10(inv: Invoice) -> list[RuleFailure]:
     s = sum((_z(ln.net_amount) for ln in inv.lines), ZERO)
     if inv.line_total is None or _neq(inv.line_total, s):
-        return _fail("BR-CO-10", f"Summe der Positionen netto (BT-106) {_fmt(_z(inv.line_total))} entspricht nicht "
-                                 f"der Summe der Positionsbeträge {_fmt(s)}.", "BT-106")
+        return _fail(
+            "BR-CO-10",
+            f"Summe der Positionen netto (BT-106) {_fmt(_z(inv.line_total))} entspricht nicht "
+            f"der Summe der Positionsbeträge {_fmt(s)}.",
+            "BT-106",
+        )
     return []
 
 
 def br_co_13(inv: Invoice) -> list[RuleFailure]:
     expected = _z(inv.line_total) - _z(inv.allowance_total) + _z(inv.charge_total)
     if inv.tax_exclusive is None or _neq(inv.tax_exclusive, expected):
-        return _fail("BR-CO-13", f"Nettobetrag (BT-109) {_fmt(_z(inv.tax_exclusive))} ≠ Positionssumme − Abschläge "
-                                 f"+ Zuschläge = {_fmt(expected)}.", "BT-109")
+        return _fail(
+            "BR-CO-13",
+            f"Nettobetrag (BT-109) {_fmt(_z(inv.tax_exclusive))} ≠ Positionssumme − Abschläge "
+            f"+ Zuschläge = {_fmt(expected)}.",
+            "BT-109",
+        )
     return []
 
 
 def br_co_14(inv: Invoice) -> list[RuleFailure]:
     s = sum((_z(v.tax_amount) for v in inv.vat_breakdown), ZERO)
     if _neq(_z(inv.tax_total), s):
-        return _fail("BR-CO-14", f"Umsatzsteuer gesamt (BT-110) {_fmt(_z(inv.tax_total))} ≠ Summe der "
-                                 f"Steueraufschlüsselung {_fmt(s)}.", "BT-110")
+        return _fail(
+            "BR-CO-14",
+            f"Umsatzsteuer gesamt (BT-110) {_fmt(_z(inv.tax_total))} ≠ Summe der "
+            f"Steueraufschlüsselung {_fmt(s)}.",
+            "BT-110",
+        )
     return []
 
 
 def br_co_15(inv: Invoice) -> list[RuleFailure]:
     expected = _z(inv.tax_exclusive) + _z(inv.tax_total)
     if inv.tax_inclusive is None or _neq(inv.tax_inclusive, expected):
-        return _fail("BR-CO-15", f"Bruttobetrag (BT-112) {_fmt(_z(inv.tax_inclusive))} ≠ Netto + USt = "
-                                 f"{_fmt(expected)}.", "BT-112")
+        return _fail(
+            "BR-CO-15",
+            f"Bruttobetrag (BT-112) {_fmt(_z(inv.tax_inclusive))} ≠ Netto + USt = {_fmt(expected)}.",
+            "BT-112",
+        )
     return []
 
 
@@ -111,8 +126,12 @@ def br_s_08(inv: Invoice) -> list[RuleFailure]:
         if v.category == "S" and v.rate is not None:
             exp = groups.get(v.rate, ZERO)
             if _neq(_z(v.taxable_amount), exp, ONE):
-                out += _fail("BR-S-08", f"Bemessungsgrundlage {v.rate} % ({_fmt(_z(v.taxable_amount))}) ≠ Summe "
-                                        f"der Positionen dieses Satzes ({_fmt(exp)}).", "BT-116")
+                out += _fail(
+                    "BR-S-08",
+                    f"Bemessungsgrundlage {v.rate} % ({_fmt(_z(v.taxable_amount))}) ≠ Summe "
+                    f"der Positionen dieses Satzes ({_fmt(exp)}).",
+                    "BT-116",
+                )
     return out
 
 
@@ -122,8 +141,12 @@ def br_s_09(inv: Invoice) -> list[RuleFailure]:
         if v.category == "S" and v.rate is not None:
             exp = (_z(v.taxable_amount) * v.rate / 100).quantize(CENT, rounding=ROUND_HALF_UP)
             if _neq(_z(v.tax_amount), exp, ONE):
-                out += _fail("BR-S-09", f"Steuerbetrag {v.rate} % ({_fmt(_z(v.tax_amount))}) ≠ Bemessungsgrundlage "
-                                        f"× Satz ({_fmt(exp)}).", "BT-117")
+                out += _fail(
+                    "BR-S-09",
+                    f"Steuerbetrag {v.rate} % ({_fmt(_z(v.tax_amount))}) ≠ Bemessungsgrundlage "
+                    f"× Satz ({_fmt(exp)}).",
+                    "BT-117",
+                )
     return out
 
 
@@ -136,8 +159,12 @@ def _rate_rule(rule_id: str, category: str, positive: bool) -> Callable[[Invoice
             ok = (rate is not None and rate > 0) if positive else (rate is None or rate == 0)
             if not ok:
                 need = "größer 0" if positive else "0"
-                return _fail(rule_id, f"Position {ln.line_id}: Steuerkategorie {category} verlangt einen Satz "
-                                      f"{need} (angegeben: {rate}).", "BT-152")
+                return _fail(
+                    rule_id,
+                    f"Position {ln.line_id}: Steuerkategorie {category} verlangt einen Satz "
+                    f"{need} (angegeben: {rate}).",
+                    "BT-152",
+                )
         return []
 
     return check
@@ -146,8 +173,12 @@ def _rate_rule(rule_id: str, category: str, positive: bool) -> Callable[[Invoice
 def br_s_02(inv: Invoice) -> list[RuleFailure]:
     if any(ln.vat_category == "S" for ln in inv.lines):
         if not (inv.seller.vat_id or inv.seller.tax_registration_id or inv.tax_representative_vat_id):
-            return _fail("BR-S-02", "Umsatzsteuerpflichtige Positionen, aber keine USt-IdNr./Steuernummer des "
-                                    "Verkäufers (BT-31/BT-32).", "BT-31")
+            return _fail(
+                "BR-S-02",
+                "Umsatzsteuerpflichtige Positionen, aber keine USt-IdNr./Steuernummer des "
+                "Verkäufers (BT-31/BT-32).",
+                "BT-31",
+            )
     return []
 
 
@@ -164,14 +195,19 @@ def iban_is_valid(iban: str) -> bool:
 
 def br_de_19(inv: Invoice) -> list[RuleFailure]:
     if "58" in inv.payment_means_codes and inv.iban and not iban_is_valid(inv.iban):
-        return _fail("BR-DE-19", "Die IBAN des Zahlungsempfängers (BT-84) ist ungültig (Prüfziffer).", "BT-84")
+        return _fail(
+            "BR-DE-19", "Die IBAN des Zahlungsempfängers (BT-84) ist ungültig (Prüfziffer).", "BT-84"
+        )
     return []
 
 
 def ap_due_01(inv: Invoice) -> list[RuleFailure]:
     if inv.due_date and inv.issue_date and inv.due_date < inv.issue_date:
-        return _fail("AP-DUE-01", f"Fälligkeitsdatum {inv.due_date} liegt vor dem Rechnungsdatum {inv.issue_date}.",
-                     "BT-9")
+        return _fail(
+            "AP-DUE-01",
+            f"Fälligkeitsdatum {inv.due_date} liegt vor dem Rechnungsdatum {inv.issue_date}.",
+            "BT-9",
+        )
     return []
 
 
@@ -180,7 +216,11 @@ RULES: list[Rule] = [
     Rule("BR-02", "Invoice number (BT-1) present", _present("BR-02", "invoice_id", "Rechnungsnummer (BT-1)")),
     Rule("BR-03", "Issue date (BT-2) present", _present("BR-03", "issue_date", "Rechnungsdatum (BT-2)")),
     Rule("BR-05", "Currency code (BT-5) present", _present("BR-05", "currency", "Währungscode (BT-5)")),
-    Rule("BR-06", "Seller name (BT-27) present", _present("BR-06", "seller.name", "Name des Verkäufers (BT-27)")),
+    Rule(
+        "BR-06",
+        "Seller name (BT-27) present",
+        _present("BR-06", "seller.name", "Name des Verkäufers (BT-27)"),
+    ),
     Rule("BR-07", "Buyer name (BT-44) present", _present("BR-07", "buyer.name", "Name des Käufers (BT-44)")),
     Rule("BR-16", "At least one invoice line", br_16),
     Rule("BR-CO-10", "Sum of line net amounts = BT-106", br_co_10),
@@ -193,10 +233,16 @@ RULES: list[Rule] = [
     Rule("BR-Z-05", "Zero-rated line VAT rate = 0", _rate_rule("BR-Z-05", "Z", positive=False)),
     Rule("BR-E-05", "Exempt line VAT rate = 0", _rate_rule("BR-E-05", "E", positive=False)),
     Rule("BR-S-02", "Seller VAT identifier when standard-rated", br_s_02),
-    Rule("BR-DE-15", "Buyer reference (BT-10) present",
-         _present("BR-DE-15", "buyer_reference", "Käuferreferenz / Leitweg-ID (BT-10)")),
-    Rule("BR-DE-19", "IBAN (BT-84) checksum valid for payment means 58 (XRechnung warning, enforced here)",
-         br_de_19),
+    Rule(
+        "BR-DE-15",
+        "Buyer reference (BT-10) present",
+        _present("BR-DE-15", "buyer_reference", "Käuferreferenz / Leitweg-ID (BT-10)"),
+    ),
+    Rule(
+        "BR-DE-19",
+        "IBAN (BT-84) checksum valid for payment means 58 (XRechnung warning, enforced here)",
+        br_de_19,
+    ),
     Rule("AP-DUE-01", "Due date (BT-9) not before issue date (BT-2) [local rule]", ap_due_01),
 ]
 

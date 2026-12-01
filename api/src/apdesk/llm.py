@@ -16,7 +16,9 @@ from typing import Any, Protocol
 from apdesk.config import Settings
 
 LIVE_MODEL = "claude-sonnet-5-5"
-PRICE_IN_PER_MTOK = Decimal("2.00")  # USD, Sonnet 5.5 first-party list price (claude-api skill, cached 2026-11-03)
+PRICE_IN_PER_MTOK = Decimal(
+    "2.00"
+)  # USD, Sonnet 5.5 first-party list price (claude-api skill, cached 2026-11-03)
 PRICE_OUT_PER_MTOK = Decimal("10.00")
 
 SYSTEM_PROMPT = (
@@ -98,9 +100,10 @@ class AnthropicProvider:
             fallbacks="default",
         )
         usage = msg.usage
-        cost = (Decimal(usage.input_tokens) * PRICE_IN_PER_MTOK + Decimal(usage.output_tokens) * PRICE_OUT_PER_MTOK) / (
-            Decimal(1_000_000)
-        )
+        cost = (
+            Decimal(usage.input_tokens) * PRICE_IN_PER_MTOK
+            + Decimal(usage.output_tokens) * PRICE_OUT_PER_MTOK
+        ) / (Decimal(1_000_000))
         self.spend_file.parent.mkdir(parents=True, exist_ok=True)
         self.spend_file.write_text(str(self._spent() + cost), encoding="utf-8")
         if msg.stop_reason == "refusal":
@@ -108,7 +111,9 @@ class AnthropicProvider:
         text = "".join(b.text for b in msg.content if getattr(b, "type", "") == "text")
         m = re.search(r"\{.*\}", text, re.S)
         data = json.loads(m.group(0) if m else text)
-        return LlmOutput(str(data["explanation_de"]), str(data["draft_subject"]), str(data["draft_body"]), "live")
+        return LlmOutput(
+            str(data["explanation_de"]), str(data["draft_subject"]), str(data["draft_body"]), "live"
+        )
 
 
 def make_provider(settings: Settings) -> Provider:

@@ -21,7 +21,8 @@ EMAIL_RE = re.compile(r"[\w.+-]+@[\w-]+\.[\w.]+")
 def test_redactor_masks_iban_email_phone_names() -> None:
     r = Redactor(["Greta Halbmond"]).redact(
         "Kontakt Greta Halbmond, g.halbmond@fernwald-bau.example, Tel. +49 30 0000 1101, "
-        "IBAN DE55000010010001234501 bzw. DE55 0000 1001 0001 2345 01")
+        "IBAN DE55000010010001234501 bzw. DE55 0000 1001 0001 2345 01"
+    )
     for raw in ("Greta", "Halbmond", "g.halbmond", "+49 30", "DE5500001001", "DE55 0000"):
         assert raw not in r.text, raw
     assert "[NAME_1]" in r.text and "[EMAIL_1]" in r.text and "[PHONE_1]" in r.text and "[IBAN_1]" in r.text

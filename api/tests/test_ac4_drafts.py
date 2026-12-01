@@ -42,9 +42,15 @@ def test_approve_requires_token_and_writes_outbox(ingested: TestClient, settings
 
 def test_token_bound_to_action_and_target(ingested: TestClient) -> None:
     t = token(ingested, "approve_draft", "DR-RE-2026-1103")
-    assert ingested.post("/api/drafts/DR-RE-2026-1104/approve", headers={"X-Approval-Token": t}).status_code == 403
+    assert (
+        ingested.post("/api/drafts/DR-RE-2026-1104/approve", headers={"X-Approval-Token": t}).status_code
+        == 403
+    )
     t2 = token(ingested, "reject_draft", "DR-RE-2026-1103")
-    assert ingested.post("/api/drafts/DR-RE-2026-1103/approve", headers={"X-Approval-Token": t2}).status_code == 403
+    assert (
+        ingested.post("/api/drafts/DR-RE-2026-1103/approve", headers={"X-Approval-Token": t2}).status_code
+        == 403
+    )
 
 
 def test_reject_draft(ingested: TestClient) -> None:
@@ -59,7 +65,9 @@ def test_no_email_send_code_path() -> None:
         assert needle not in src, needle
 
 
-def test_full_offline_flow_makes_no_network_connection(settings: Settings, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_full_offline_flow_makes_no_network_connection(
+    settings: Settings, monkeypatch: pytest.MonkeyPatch
+) -> None:
     real_connect = socket.socket.connect
 
     def guarded(self: socket.socket, address: object) -> None:
@@ -79,7 +87,9 @@ def test_full_offline_flow_makes_no_network_connection(settings: Settings, monke
     with TestClient(create_app(settings)) as c:
         c.post("/api/invoices/ingest", json={"batch": "demo"})
         t = token(c, "approve_draft", "DR-RE-2026-1111")
-        assert c.post("/api/drafts/DR-RE-2026-1111/approve", headers={"X-Approval-Token": t}).status_code == 200
+        assert (
+            c.post("/api/drafts/DR-RE-2026-1111/approve", headers={"X-Approval-Token": t}).status_code == 200
+        )
     import sys
 
     assert "smtplib" not in sys.modules and "imaplib" not in sys.modules

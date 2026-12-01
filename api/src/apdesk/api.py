@@ -36,12 +36,18 @@ class DraftEdit(BaseModel):
 ROI_DEFAULTS = {
     "formula": "invoices_per_month × exception_rate × minutes_saved_per_exception / 60 × loaded_hourly_cost",
     "inputs": {
-        "invoices_per_month": {"value": 100, "estimate": False,
-                               "source": "ZDH survey 2026-05-18: ~1,200 invoices/year per firm"},
+        "invoices_per_month": {
+            "value": 100,
+            "estimate": False,
+            "source": "ZDH survey 2026-05-18: ~1,200 invoices/year per firm",
+        },
         "exception_rate": {"value": 0.15, "estimate": True, "source": "ESTIMATE, no source"},
         "minutes_saved_per_exception": {"value": 20, "estimate": True, "source": "ESTIMATE, no source"},
-        "loaded_hourly_cost": {"value": 45, "estimate": False,
-                               "source": "Destatis 2025 labour cost per hour worked (published 2026-04-29)"},
+        "loaded_hourly_cost": {
+            "value": 45,
+            "estimate": False,
+            "source": "Destatis 2025 labour cost per hour worked (published 2026-04-29)",
+        },
     },
     "excluded": "Avoided duplicate payments and late fees are NOT counted.",
 }
@@ -155,13 +161,18 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.get("/api/export/extf")
     @_errors
-    def export(month: str = Query(max_length=7), x_approval_token: str | None = Header(default=None)) -> Response:
+    def export(
+        month: str = Query(max_length=7), x_approval_token: str | None = Header(default=None)
+    ) -> Response:
         name, data, n = desk().export_extf(month, x_approval_token)
         return Response(
             content=data,
             media_type="text/csv; charset=windows-1252",
-            headers={"Content-Disposition": f'attachment; filename="{name}"', "X-Booking-Lines": str(n),
-                     "X-Format-Note": "follows DATEV's published format; not DATEV-certified"},
+            headers={
+                "Content-Disposition": f'attachment; filename="{name}"',
+                "X-Booking-Lines": str(n),
+                "X-Format-Note": "follows DATEV's published format; not DATEV-certified",
+            },
         )
 
     @app.get("/api/roi")

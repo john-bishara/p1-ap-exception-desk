@@ -28,8 +28,9 @@ def test_price_variance_line_diff() -> None:
 
 def test_quantity_variance_line_diff() -> None:
     d = diffs("RE-2026-1111")
-    assert [(x.line_id, x.kind, x.ordered, x.invoiced) for x in d] == [("1", "quantity", Decimal("50"),
-                                                                       Decimal("60"))]
+    assert [(x.line_id, x.kind, x.ordered, x.invoiced) for x in d] == [
+        ("1", "quantity", Decimal("50"), Decimal("60"))
+    ]
 
 
 def test_price_and_quantity_on_different_lines() -> None:

@@ -86,14 +86,27 @@ class Desk:
                 " VALUES (?,?,?,?,?,?,?) ON CONFLICT(invoice_id) DO UPDATE SET batch=excluded.batch,"
                 " label=excluded.label, supplier_id=excluded.supplier_id, invoice_json=excluded.invoice_json,"
                 " failures_json=excluded.failures_json, diffs_json=excluded.diffs_json",
-                (iid, batch, label, sup.supplier_id if sup else "*", inv.model_dump_json(),
-                 Store.dumps([x.model_dump() for x in failures]), Store.dumps([x.model_dump() for x in diffs])),
+                (
+                    iid,
+                    batch,
+                    label,
+                    sup.supplier_id if sup else "*",
+                    inv.model_dump_json(),
+                    Store.dumps([x.model_dump() for x in failures]),
+                    Store.dumps([x.model_dump() for x in diffs]),
+                ),
             )
             if label != "clean":
                 self._explain(iid, inv, failures, diffs, sup, suppliers)
-            results.append({"invoice_id": iid, "label": label, "syntax": inv.syntax,
-                            "failures": [x.model_dump(mode="json") for x in failures],
-                            "diffs": [x.model_dump(mode="json") for x in diffs]})
+            results.append(
+                {
+                    "invoice_id": iid,
+                    "label": label,
+                    "syntax": inv.syntax,
+                    "failures": [x.model_dump(mode="json") for x in failures],
+                    "diffs": [x.model_dump(mode="json") for x in diffs],
+                }
+            )
         counts = {"total": len(results)}
         for lab in ("clean", "validation_error", "po_variance"):
             counts[lab] = sum(1 for r in results if r["label"] == lab)
@@ -101,7 +114,9 @@ class Desk:
         return {"batch": batch, "counts": counts, "invoices": results}
 
     @staticmethod
-    def _supplier_for(inv: Invoice, suppliers: list[Supplier], pos: dict[str, list[PoLine]]) -> Supplier | None:
+    def _supplier_for(
+        inv: Invoice, suppliers: list[Supplier], pos: dict[str, list[PoLine]]
+    ) -> Supplier | None:
         for s in suppliers:
             if inv.seller.vat_id and s.vat_id == inv.seller.vat_id:
                 return s
@@ -111,8 +126,15 @@ class Desk:
         return None
 
     # ------------------------------------------------------------ AI explanation + draft
-    def _explain(self, iid: str, inv: Invoice, failures: list[RuleFailure], diffs: list[LineDiff],
-                 sup: Supplier | None, suppliers: list[Supplier]) -> None:
+    def _explain(
+        self,
+        iid: str,
+        inv: Invoice,
+        failures: list[RuleFailure],
+        diffs: list[LineDiff],
+        sup: Supplier | None,
+        suppliers: list[Supplier],
+    ) -> None:
         exc_id, draft_id = f"EXC-{iid}", f"DR-{iid}"
         if self.store.one("SELECT id FROM exceptions WHERE id = ?", (exc_id,)):
             return  # idempotent: never regenerate or overwrite a human-edited / approved draft
@@ -122,20 +144,41 @@ class Desk:
         # Log the REDACTED request before any lookup or API call (offline and live alike).
         self.s.data_dir.mkdir(parents=True, exist_ok=True)
         with (self.s.data_dir / "llm_requests.jsonl").open("a", encoding="utf-8") as fh:
-            fh.write(json.dumps({"ts": time.time(), "mode": self.s.effective_mode, "exception_id": exc_id,
-                                 "prompt": red.text}, ensure_ascii=False) + "\n")
+            fh.write(
+                json.dumps(
+                    {
+                        "ts": time.time(),
+                        "mode": self.s.effective_mode,
+                        "exception_id": exc_id,
+                        "prompt": red.text,
+                    },
+                    ensure_ascii=False,
+                )
+                + "\n"
+            )
         out = self.provider.generate(exc_id, red.text)
         mapping = dict(red.mapping)
         if sup:  # local re-identification only; values never leave the machine
             mapping.setdefault("[NAME_1]", sup.contact_name)
         recipient = sup.contact_email if sup else inv.seller.contact_email
-        self.store.execute("INSERT INTO exceptions (id, invoice_id, explanation_de, redaction_preview, ai_source)"
-                           " VALUES (?,?,?,?,?)",
-                           (exc_id, iid, reidentify(out.explanation_de, mapping), red.text, out.source))
-        self.store.execute("INSERT INTO drafts (id, exception_id, status, recipient, subject, body, updated_at)"
-                           " VALUES (?,?,?,?,?,?,?)",
-                           (draft_id, exc_id, "draft", recipient, out.draft_subject,
-                            reidentify(out.draft_body, mapping), time.time()))
+        self.store.execute(
+            "INSERT INTO exceptions (id, invoice_id, explanation_de, redaction_preview, ai_source)"
+            " VALUES (?,?,?,?,?)",
+            (exc_id, iid, reidentify(out.explanation_de, mapping), red.text, out.source),
+        )
+        self.store.execute(
+            "INSERT INTO drafts (id, exception_id, status, recipient, subject, body, updated_at)"
+            " VALUES (?,?,?,?,?,?,?)",
+            (
+                draft_id,
+                exc_id,
+                "draft",
+                recipient,
+                out.draft_subject,
+                reidentify(out.draft_body, mapping),
+                time.time(),
+            ),
+        )
 
     @staticmethod
     def _prompt(inv: Invoice, failures: list[RuleFailure], diffs: list[LineDiff]) -> str:
@@ -144,11 +187,20 @@ class Desk:
             f"E-Mail {inv.seller.contact_email or '-'}, Telefon {inv.seller.contact_phone or '-'}, "
             f"IBAN {inv.iban or '-'}, Bestellung {inv.po_reference or '-'}.",
             "Regelverstöße: " + ("; ".join(f"{f.rule_id}: {f.message}" for f in failures) or "keine"),
-            "Bestellabweichungen: " + ("; ".join(
-                f"Position {d.line_id} ({d.item_id}) {d.kind}: bestellt {d.ordered}, berechnet {d.invoiced}, "
-                f"Abweichung {d.deviation_pct} %, Toleranz {d.tolerance}" for d in diffs) or "keine"),
-            "<rechnungsdaten>\n" + (inv.note or "") + "\n"
-            + "\n".join(f"{ln.line_id}: {ln.description}" for ln in inv.lines) + "\n</rechnungsdaten>",
+            "Bestellabweichungen: "
+            + (
+                "; ".join(
+                    f"Position {d.line_id} ({d.item_id}) {d.kind}: bestellt {d.ordered}, berechnet {d.invoiced}, "
+                    f"Abweichung {d.deviation_pct} %, Toleranz {d.tolerance}"
+                    for d in diffs
+                )
+                or "keine"
+            ),
+            "<rechnungsdaten>\n"
+            + (inv.note or "")
+            + "\n"
+            + "\n".join(f"{ln.line_id}: {ln.description}" for ln in inv.lines)
+            + "\n</rechnungsdaten>",
         ]
         return "\n".join(parts)
 
@@ -167,11 +219,22 @@ class Desk:
         inv = json.loads(r["invoice_json"])
         exportable = r["label"] == "clean" or bool(r["released"])
         return {
-            "invoice_id": r["invoice_id"], "batch": r["batch"], "label": r["label"], "supplier_id": r["supplier_id"],
-            "syntax": inv["syntax"], "seller_name": inv["seller"]["name"], "issue_date": inv["issue_date"],
-            "due_date": inv["due_date"], "po_reference": inv["po_reference"], "currency": inv["currency"],
-            "tax_exclusive": inv["tax_exclusive"], "tax_total": inv["tax_total"], "payable": inv["payable"],
-            "lines": inv["lines"], "failures": json.loads(r["failures_json"]), "diffs": json.loads(r["diffs_json"]),
+            "invoice_id": r["invoice_id"],
+            "batch": r["batch"],
+            "label": r["label"],
+            "supplier_id": r["supplier_id"],
+            "syntax": inv["syntax"],
+            "seller_name": inv["seller"]["name"],
+            "issue_date": inv["issue_date"],
+            "due_date": inv["due_date"],
+            "po_reference": inv["po_reference"],
+            "currency": inv["currency"],
+            "tax_exclusive": inv["tax_exclusive"],
+            "tax_total": inv["tax_total"],
+            "payable": inv["payable"],
+            "lines": inv["lines"],
+            "failures": json.loads(r["failures_json"]),
+            "diffs": json.loads(r["diffs_json"]),
             "released": bool(r["released"]),
             "export_status": "exportable" if exportable else "held: not exported",
             "exception_id": None if r["label"] == "clean" else f"EXC-{r['invoice_id']}",
@@ -187,17 +250,32 @@ class Desk:
         d = self.store.one("SELECT * FROM drafts WHERE exception_id = ?", (exc_id,))
         inv = self.invoice(e["invoice_id"])
         return {
-            "id": e["id"], "invoice_id": e["invoice_id"], "label": inv["label"], "seller_name": inv["seller_name"],
-            "failures": inv["failures"], "diffs": inv["diffs"], "export_status": inv["export_status"],
-            "explanation_de": e["explanation_de"], "redaction_preview": e["redaction_preview"],
-            "ai_generated": True, "ai_label": "KI-generiert", "ai_source": e["ai_source"],
+            "id": e["id"],
+            "invoice_id": e["invoice_id"],
+            "label": inv["label"],
+            "seller_name": inv["seller_name"],
+            "failures": inv["failures"],
+            "diffs": inv["diffs"],
+            "export_status": inv["export_status"],
+            "explanation_de": e["explanation_de"],
+            "redaction_preview": e["redaction_preview"],
+            "ai_generated": True,
+            "ai_label": "KI-generiert",
+            "ai_source": e["ai_source"],
             "draft": self._draft_view(d) if d else None,
         }
 
     @staticmethod
     def _draft_view(d: dict[str, Any]) -> dict[str, Any]:
-        return {"id": d["id"], "status": d["status"], "recipient": d["recipient"], "subject": d["subject"],
-                "body": d["body"], "ai_generated": True, "ai_label": "KI-generiert"}
+        return {
+            "id": d["id"],
+            "status": d["status"],
+            "recipient": d["recipient"],
+            "subject": d["subject"],
+            "body": d["body"],
+            "ai_generated": True,
+            "ai_label": "KI-generiert",
+        }
 
     def draft(self, draft_id: str) -> dict[str, Any]:
         d = self.store.one("SELECT * FROM drafts WHERE id = ?", (draft_id,))
@@ -210,8 +288,10 @@ class Desk:
         d = self.draft(draft_id)
         if d["status"] != "draft":
             raise Conflict("only drafts in status 'draft' can be edited")
-        self.store.execute("UPDATE drafts SET body = ?, subject = COALESCE(?, subject), updated_at = ? WHERE id = ?",
-                           (body, subject, time.time(), draft_id))
+        self.store.execute(
+            "UPDATE drafts SET body = ?, subject = COALESCE(?, subject), updated_at = ? WHERE id = ?",
+            (body, subject, time.time(), draft_id),
+        )
         self.store.audit("draft_edited", None, draft_id)
         return self.draft(draft_id)
 
@@ -221,8 +301,10 @@ class Desk:
         self.approvals.consume(token, "approve_draft", draft_id)
         if d["status"] != "draft":
             raise Conflict(f"draft is {d['status']}")
-        self.store.execute("UPDATE drafts SET status = 'approved_for_send', updated_at = ? WHERE id = ?",
-                           (time.time(), draft_id))
+        self.store.execute(
+            "UPDATE drafts SET status = 'approved_for_send', updated_at = ? WHERE id = ?",
+            (time.time(), draft_id),
+        )
         self.s.outbox_dir.mkdir(parents=True, exist_ok=True)
         out = self.s.outbox_dir / f"{draft_id}.eml.txt"
         out.write_text(
@@ -239,8 +321,9 @@ class Desk:
         self.approvals.consume(token, "reject_draft", draft_id)
         if d["status"] != "draft":
             raise Conflict(f"draft is {d['status']}")
-        self.store.execute("UPDATE drafts SET status = 'rejected', updated_at = ? WHERE id = ?",
-                           (time.time(), draft_id))
+        self.store.execute(
+            "UPDATE drafts SET status = 'rejected', updated_at = ? WHERE id = ?", (time.time(), draft_id)
+        )
         self.store.audit("draft_rejected", "reject_draft", draft_id)
         return self.draft(draft_id)
 
@@ -248,15 +331,26 @@ class Desk:
         inv = self.invoice(iid)
         self.approvals.consume(token, "release_invoice", iid)
         if inv["label"] != "po_variance":
-            raise Conflict("only PO-variance invoices can be released; validation errors need a corrected invoice")
+            raise Conflict(
+                "only PO-variance invoices can be released; validation errors need a corrected invoice"
+            )
         self.store.execute("UPDATE invoices SET released = 1 WHERE invoice_id = ?", (iid,))
         self.store.audit("invoice_released", "release_invoice", iid)
         return self.invoice(iid)
 
     def outbox(self) -> list[dict[str, Any]]:
         rows = self.store.all("SELECT * FROM drafts WHERE status = 'approved_for_send' ORDER BY updated_at")
-        return [{"draft_id": r["id"], "file": f"{r['id']}.eml.txt", "recipient": r["recipient"],
-                 "subject": r["subject"], "sent": False, "note": "nothing was sent"} for r in rows]
+        return [
+            {
+                "draft_id": r["id"],
+                "file": f"{r['id']}.eml.txt",
+                "recipient": r["recipient"],
+                "subject": r["subject"],
+                "sent": False,
+                "note": "nothing was sent",
+            }
+            for r in rows
+        ]
 
     def audit_log(self) -> list[dict[str, Any]]:
         return self.store.all("SELECT * FROM audit ORDER BY id")

@@ -12,8 +12,17 @@ from apdesk.parsing import parse_invoice
 from apdesk.validation.rules import RULES, iban_is_valid, validate
 from tests.conftest import CII_CLEAN, UBL_CLEAN
 
-REQUIRED = {"BR-CO-10", "BR-CO-13", "BR-CO-14", "BR-CO-15", "BR-S-05", "BR-S-02", "BR-DE-19", "AP-DUE-01",
-            "BR-DE-15"}
+REQUIRED = {
+    "BR-CO-10",
+    "BR-CO-13",
+    "BR-CO-14",
+    "BR-CO-15",
+    "BR-S-05",
+    "BR-S-02",
+    "BR-DE-19",
+    "AP-DUE-01",
+    "BR-DE-15",
+}
 
 
 def ids(inv: Invoice) -> set[str]:
@@ -55,8 +64,9 @@ def test_br_co_13_tax_exclusive(clean: Invoice) -> None:
 
 
 def test_br_co_13_respects_allowances(clean: Invoice) -> None:
-    clean.allowances_charges.append(AllowanceCharge(is_charge=False, amount=Decimal("10.00"), vat_category="S",
-                                                    vat_rate=Decimal("19")))
+    clean.allowances_charges.append(
+        AllowanceCharge(is_charge=False, amount=Decimal("10.00"), vat_category="S", vat_rate=Decimal("19"))
+    )
     clean.allowance_total = Decimal("10.00")
     assert "BR-CO-13" in ids(clean)  # BT-109 no longer equals BT-106 - allowances
 
@@ -72,7 +82,9 @@ def test_br_co_15_grand_total(clean: Invoice) -> None:
 
 
 def test_br_s_08_taxable_amount(clean: Invoice) -> None:
-    clean.vat_breakdown[0].taxable_amount = (clean.vat_breakdown[0].taxable_amount or Decimal(0)) + Decimal("25")
+    clean.vat_breakdown[0].taxable_amount = (clean.vat_breakdown[0].taxable_amount or Decimal(0)) + Decimal(
+        "25"
+    )
     assert "BR-S-08" in ids(clean)
 
 
@@ -120,8 +132,9 @@ def test_br_de_15_buyer_reference(clean: Invoice) -> None:
     assert "BR-DE-15" in ids(clean)
 
 
-@pytest.mark.parametrize(("field", "rule"), [("invoice_id", "BR-02"), ("issue_date", "BR-03"),
-                                              ("currency", "BR-05")])
+@pytest.mark.parametrize(
+    ("field", "rule"), [("invoice_id", "BR-02"), ("issue_date", "BR-03"), ("currency", "BR-05")]
+)
 def test_mandatory_header_fields(clean: Invoice, field: str, rule: str) -> None:
     setattr(clean, field, None)
     assert rule in ids(clean)

@@ -25,8 +25,9 @@ class InvoiceParseError(ValueError):
 
 
 def _parser() -> etree.XMLParser:
-    return etree.XMLParser(resolve_entities=False, no_network=True, load_dtd=False, huge_tree=False,
-                           remove_comments=True)
+    return etree.XMLParser(
+        resolve_entities=False, no_network=True, load_dtd=False, huge_tree=False, remove_comments=True
+    )
 
 
 def parse_invoice(path: Path) -> Invoice:
@@ -39,7 +40,7 @@ def parse_invoice(path: Path) -> Invoice:
         tree = etree.fromstring(data, _parser())
     except etree.XMLSyntaxError as exc:
         raise InvoiceParseError(f"{path.name}: invalid XML: {exc}") from exc
-    if tree.getroottree().docinfo.doctype:
+    if getattr(tree.getroottree().docinfo, "doctype", ""):
         raise InvoiceParseError(f"{path.name}: DOCTYPE not allowed")
     ns = etree.QName(tree).namespace
     if ns == UBL_NS:
@@ -279,8 +280,11 @@ def _cii(r: etree._Element) -> Invoice:
                 unit=q.get("unitCode") if q is not None else None,
                 unit_price=price,
                 net_amount=_d(
-                    _t(li, "{*}SpecifiedLineTradeSettlement/{*}SpecifiedTradeSettlementLineMonetarySummation"
-                           "/{*}LineTotalAmount")
+                    _t(
+                        li,
+                        "{*}SpecifiedLineTradeSettlement/{*}SpecifiedTradeSettlementLineMonetarySummation"
+                        "/{*}LineTotalAmount",
+                    )
                 ),
                 vat_category=_t(li, "{*}SpecifiedLineTradeSettlement/{*}ApplicableTradeTax/{*}CategoryCode"),
                 vat_rate=_d(
@@ -293,7 +297,9 @@ def _cii(r: etree._Element) -> Invoice:
     return Invoice(
         invoice_id=_t(doc, "{*}ID"),
         syntax="cii",
-        customization_id=_t(r, "{*}ExchangedDocumentContext/{*}GuidelineSpecifiedDocumentContextParameter/{*}ID"),
+        customization_id=_t(
+            r, "{*}ExchangedDocumentContext/{*}GuidelineSpecifiedDocumentContextParameter/{*}ID"
+        ),
         type_code=_t(doc, "{*}TypeCode"),
         issue_date=_date(_t(doc, "{*}IssueDateTime/{*}DateTimeString")),
         due_date=_date(_t(stl, "{*}SpecifiedTradePaymentTerms/{*}DueDateDateTime/{*}DateTimeString")),
@@ -305,7 +311,9 @@ def _cii(r: etree._Element) -> Invoice:
         else "",
         seller=seller,
         buyer=buyer,
-        tax_representative_vat_id=_t(agr, "{*}SellerTaxRepresentativeTradeParty/{*}SpecifiedTaxRegistration/{*}ID"),
+        tax_representative_vat_id=_t(
+            agr, "{*}SellerTaxRepresentativeTradeParty/{*}SpecifiedTaxRegistration/{*}ID"
+        ),
         payment_means_codes=codes,
         iban=iban,
         lines=lines,

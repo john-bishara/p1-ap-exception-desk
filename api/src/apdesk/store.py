@@ -56,9 +56,13 @@ class Store:
         rows = self.all(sql, params)
         return rows[0] if rows else None
 
-    def audit(self, event: str, action: str | None = None, target_id: str | None = None, detail: str = "") -> None:
-        self.execute("INSERT INTO audit (ts, event, action, target_id, detail) VALUES (?,?,?,?,?)",
-                     (time.time(), event, action, target_id, detail))
+    def audit(
+        self, event: str, action: str | None = None, target_id: str | None = None, detail: str = ""
+    ) -> None:
+        self.execute(
+            "INSERT INTO audit (ts, event, action, target_id, detail) VALUES (?,?,?,?,?)",
+            (time.time(), event, action, target_id, detail),
+        )
 
     @staticmethod
     def dumps(obj: Any) -> str:

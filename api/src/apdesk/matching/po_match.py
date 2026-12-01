@@ -48,7 +48,9 @@ def _pct(ordered: Decimal, invoiced: Decimal) -> Decimal:
     return ((invoiced - ordered) / ordered * 100).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 
 
-def match(inv: Invoice, pos: dict[str, list[PoLine]], price_tol_pct: Decimal, qty_tol: Decimal) -> list[LineDiff]:
+def match(
+    inv: Invoice, pos: dict[str, list[PoLine]], price_tol_pct: Decimal, qty_tol: Decimal
+) -> list[LineDiff]:
     """Line-level diff against the referenced PO. No PO reference (BT-13) -> matching is skipped."""
     if not inv.po_reference:
         return []
@@ -61,18 +63,48 @@ def match(inv: Invoice, pos: dict[str, list[PoLine]], price_tol_pct: Decimal, qt
         line_id = ln.line_id or "?"
         po = by_item.get(ln.item_id or "")
         if po is None:
-            diffs.append(LineDiff(line_id=line_id, item_id=ln.item_id, po_number=inv.po_reference, po_line_no=None,
-                                  kind="unmatched_line", ordered=None, invoiced=ln.quantity, deviation_pct=None,
-                                  tolerance="Position nicht in der Bestellung"))
+            diffs.append(
+                LineDiff(
+                    line_id=line_id,
+                    item_id=ln.item_id,
+                    po_number=inv.po_reference,
+                    po_line_no=None,
+                    kind="unmatched_line",
+                    ordered=None,
+                    invoiced=ln.quantity,
+                    deviation_pct=None,
+                    tolerance="Position nicht in der Bestellung",
+                )
+            )
             continue
         if ln.unit_price is not None:
             pct = _pct(po.unit_price_net, ln.unit_price)
             if abs(pct) > price_tol_pct:
-                diffs.append(LineDiff(line_id=line_id, item_id=ln.item_id, po_number=po.po_number,
-                                      po_line_no=po.line_no, kind="price", ordered=po.unit_price_net,
-                                      invoiced=ln.unit_price, deviation_pct=pct, tolerance=price_tol))
+                diffs.append(
+                    LineDiff(
+                        line_id=line_id,
+                        item_id=ln.item_id,
+                        po_number=po.po_number,
+                        po_line_no=po.line_no,
+                        kind="price",
+                        ordered=po.unit_price_net,
+                        invoiced=ln.unit_price,
+                        deviation_pct=pct,
+                        tolerance=price_tol,
+                    )
+                )
         if ln.quantity is not None and abs(ln.quantity - po.quantity) > qty_tol:
-            diffs.append(LineDiff(line_id=line_id, item_id=ln.item_id, po_number=po.po_number, po_line_no=po.line_no,
-                                  kind="quantity", ordered=po.quantity, invoiced=ln.quantity,
-                                  deviation_pct=_pct(po.quantity, ln.quantity), tolerance=qty_tol_s))
+            diffs.append(
+                LineDiff(
+                    line_id=line_id,
+                    item_id=ln.item_id,
+                    po_number=po.po_number,
+                    po_line_no=po.line_no,
+                    kind="quantity",
+                    ordered=po.quantity,
+                    invoiced=ln.quantity,
+                    deviation_pct=_pct(po.quantity, ln.quantity),
+                    tolerance=qty_tol_s,
+                )
+            )
     return diffs

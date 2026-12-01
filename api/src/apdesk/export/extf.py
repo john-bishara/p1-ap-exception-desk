@@ -52,8 +52,9 @@ def load_kontierung(path: Path) -> dict[str, Kontierung]:
     rows = [ln for ln in path.read_text(encoding="utf-8").splitlines() if ln and not ln.startswith("#")]
     out: dict[str, Kontierung] = {}
     for r in csv.DictReader(rows):
-        out[r["supplier_id"]] = Kontierung(r["kreditor_konto"], r["gegenkonto"], r["bu_schluessel"],
-                                           r["buchungstext_prefix"])
+        out[r["supplier_id"]] = Kontierung(
+            r["kreditor_konto"], r["gegenkonto"], r["bu_schluessel"], r["buchungstext_prefix"]
+        )
     return out
 
 
@@ -81,17 +82,44 @@ def build_extf(
     now = now or datetime.now()
     ts = now.strftime("%Y%m%d%H%M%S") + f"{now.microsecond // 1000:03d}"
     header = [
-        _q("EXTF"), "700", "21", _q("Buchungsstapel"), "13", ts, "", _q("RE"),
-        _q(str(client.get("exportiert_von", ""))[:25]), _q(""),
-        str(client["beraternummer"]), str(client["mandantennummer"]), str(client["wj_beginn"]),
-        str(client["sachkontenlaenge"]), f"{year}{mon:02d}01", f"{year}{mon:02d}{last:02d}",
-        _q(f"Eingangsrechnungen {mon:02d}/{year}"), _q(str(client.get("diktatkuerzel", ""))[:2]),
-        "1", "0", "0", _q("EUR"), "", _q(""), "", "", _q(str(client["skr"])), "", "", _q(""), _q(""),
+        _q("EXTF"),
+        "700",
+        "21",
+        _q("Buchungsstapel"),
+        "13",
+        ts,
+        "",
+        _q("RE"),
+        _q(str(client.get("exportiert_von", ""))[:25]),
+        _q(""),
+        str(client["beraternummer"]),
+        str(client["mandantennummer"]),
+        str(client["wj_beginn"]),
+        str(client["sachkontenlaenge"]),
+        f"{year}{mon:02d}01",
+        f"{year}{mon:02d}{last:02d}",
+        _q(f"Eingangsrechnungen {mon:02d}/{year}"),
+        _q(str(client.get("diktatkuerzel", ""))[:2]),
+        "1",
+        "0",
+        "0",
+        _q("EUR"),
+        "",
+        _q(""),
+        "",
+        "",
+        _q(str(client["skr"])),
+        "",
+        "",
+        _q(""),
+        _q(""),
     ]
     assert len(header) == 31
     lines = [";".join(header), COLUMN_ROW]
     count = 0
-    for inv, supplier_id in sorted(items, key=lambda t: (t[0].issue_date or datetime.min.date(), t[0].invoice_id or "")):
+    for inv, supplier_id in sorted(
+        items, key=lambda t: (t[0].issue_date or datetime.min.date(), t[0].invoice_id or "")
+    ):
         if inv.issue_date is None or (inv.issue_date.year, inv.issue_date.month) != (year, mon):
             continue
         k = kontierung.get(supplier_id) or kontierung["*"]

@@ -54,8 +54,12 @@ class DeskTools:
             raise PermissionError(r.json().get("detail", "approval token rejected"))
         r.raise_for_status()
         name = re.search(r'filename="([^"]+)"', r.headers.get("content-disposition", ""))
-        return {"filename": name.group(1) if name else None, "booking_lines": int(r.headers["x-booking-lines"]),
-                "note": r.headers.get("x-format-note"), "content_cp1252": r.content.decode("cp1252")}
+        return {
+            "filename": name.group(1) if name else None,
+            "booking_lines": int(r.headers["x-booking-lines"]),
+            "note": r.headers.get("x-format-note"),
+            "content_cp1252": r.content.decode("cp1252"),
+        }
 
 
 def _local_only(api_url: str) -> str:

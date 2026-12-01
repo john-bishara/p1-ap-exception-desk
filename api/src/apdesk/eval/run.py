@@ -60,7 +60,9 @@ def official_samples(kosit_dir: Path) -> dict[str, Any]:
 
 
 def run_eval(batch_dir: Path, kosit_dir: Path | None, out_path: Path | None) -> dict[str, Any]:
-    expected: dict[str, dict[str, Any]] = json.loads((batch_dir / "expected.json").read_text(encoding="utf-8"))
+    expected: dict[str, dict[str, Any]] = json.loads(
+        (batch_dir / "expected.json").read_text(encoding="utf-8")
+    )
     with tempfile.TemporaryDirectory() as tmp:
         s = Settings()
         s.mode = "offline"
@@ -72,12 +74,16 @@ def run_eval(batch_dir: Path, kosit_dir: Path | None, out_path: Path | None) -> 
     got = {r["invoice_id"]: r for r in result["invoices"]}
     pairs = [(exp["label"], got.get(iid, {}).get("label", "missing")) for iid, exp in expected.items()]
     exp_rules = [(iid, r) for iid, exp in expected.items() for r in exp.get("rules", [])]
-    hit = [(iid, r) for iid, r in exp_rules if r in {f["rule_id"] for f in got.get(iid, {}).get("failures", [])}]
+    hit = [
+        (iid, r) for iid, r in exp_rules if r in {f["rule_id"] for f in got.get(iid, {}).get("failures", [])}
+    ]
     report: dict[str, Any] = {
         "label": HONESTY,
         "mode": "offline (recorded AI outputs; classification is deterministic, no LLM involved)",
         "generated_at": datetime.now(UTC).isoformat(timespec="seconds"),
-        "batch": str(batch_dir.relative_to(REPO_ROOT)) if batch_dir.is_relative_to(REPO_ROOT) else str(batch_dir),
+        "batch": str(batch_dir.relative_to(REPO_ROOT))
+        if batch_dir.is_relative_to(REPO_ROOT)
+        else str(batch_dir),
         "n_invoices": len(expected),
         "accuracy": round(sum(1 for e, p in pairs if e == p) / len(pairs), 4) if pairs else 0.0,
         "per_class": _per_class(pairs),
@@ -89,8 +95,10 @@ def run_eval(batch_dir: Path, kosit_dir: Path | None, out_path: Path | None) -> 
             "missed": sorted(f"{i}:{r}" for i, r in set(exp_rules) - set(hit)),
             "rules_implemented": len(RULES),
         },
-        "per_invoice": {iid: {"expected": exp["label"], "predicted": got.get(iid, {}).get("label", "missing")}
-                        for iid, exp in expected.items()},
+        "per_invoice": {
+            iid: {"expected": exp["label"], "predicted": got.get(iid, {}).get("label", "missing")}
+            for iid, exp in expected.items()
+        },
     }
     if kosit_dir is not None:
         report["official_samples"] = official_samples(kosit_dir)

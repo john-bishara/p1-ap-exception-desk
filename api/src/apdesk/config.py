@@ -21,7 +21,9 @@ class Settings:
     price_tolerance_pct: Decimal = field(
         default_factory=lambda: Decimal(os.environ.get("APDESK_PRICE_TOLERANCE_PCT", "2"))
     )
-    qty_tolerance: Decimal = field(default_factory=lambda: Decimal(os.environ.get("APDESK_QTY_TOLERANCE", "0")))
+    qty_tolerance: Decimal = field(
+        default_factory=lambda: Decimal(os.environ.get("APDESK_QTY_TOLERANCE", "0"))
+    )
     data_dir: Path = field(default_factory=lambda: _p("APDESK_DATA_DIR", REPO_ROOT / "data"))
     outbox_dir: Path = field(default_factory=lambda: _p("APDESK_OUTBOX_DIR", REPO_ROOT / "outbox"))
     fixtures_dir: Path = field(default_factory=lambda: _p("APDESK_FIXTURES_DIR", REPO_ROOT / "fixtures"))

@@ -149,6 +149,9 @@ The pre-commit hook (`.githooks/pre-commit`, `core.hooksPath`) runs **only** the
 - D11 (Step 3): DATEV example file read successfully (Musterdaten zip, 10 KB, 2026-12-01). Header has 31 fields, line 2 has 125 columns, Belegdatum DDMM confirmed. The heading row is copied verbatim into `export/datev_columns.py`. So the "unverified" fallback label is NOT needed; the UI/README note is "follows DATEV's published format; not DATEV-certified".
 - D12 (Step 3): live PDF extraction via the LLM is not implemented; PDF invoices always use the recorded extraction JSON (CPU-light, lower risk). Live mode affects only explanations/drafts.
 - D13 (Step 3): live provider model is `claude-sonnet-5-5` as approved in the plan ($2/$10 per MTok used for the spend estimate), with server-side refusal fallback (`fallbacks="default"`). Untested live (no key).
+- D14 (Step 3): ruff ignores E501 (ruff format enforces code width; long German message strings stay unbroken) and UP047.
+- D15 (Step 3): n8n Wait node resumes on a webhook whose payload must carry the human-issued approval token and month; the workflow never issues tokens itself, so the human gate holds in n8n too.
+- D16 (Step 3): test-live run 2026-12-01: 1 skipped, reason "ANTHROPIC_API_KEY not set". Live spend USD 0.00.
 - D2 (Step 1): UI scaffolded with `create-next-app@15` (next 15.5.29); `build` uses webpack (no `--turbopack`) for a predictable standalone output. UI unit tests use vitest 3.
 
 ## Setup run 1

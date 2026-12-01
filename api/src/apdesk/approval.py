@@ -32,8 +32,10 @@ class Approvals:
         if action not in ACTIONS:
             raise ValueError(f"unknown action {action!r}")
         token = secrets.token_urlsafe(32)
-        self.store.execute("INSERT INTO tokens (token_hash, action, target_id, expires_at) VALUES (?,?,?,?)",
-                           (_h(token), action, target_id, time.time() + self.ttl_s))
+        self.store.execute(
+            "INSERT INTO tokens (token_hash, action, target_id, expires_at) VALUES (?,?,?,?)",
+            (_h(token), action, target_id, time.time() + self.ttl_s),
+        )
         self.store.audit("token_issued", action, target_id)
         return token
 
@@ -52,7 +54,9 @@ class Approvals:
         if reason:
             self.store.audit("token_rejected", action, target_id, reason)
             raise TokenError(reason)
-        cur = self.store.execute("UPDATE tokens SET used = 1 WHERE token_hash = ? AND used = 0", (_h(token or ""),))
+        cur = self.store.execute(
+            "UPDATE tokens SET used = 1 WHERE token_hash = ? AND used = 0", (_h(token or ""),)
+        )
         if cur.rowcount != 1:
             self.store.audit("token_rejected", action, target_id, "race: token already used")
             raise TokenError("token already used")

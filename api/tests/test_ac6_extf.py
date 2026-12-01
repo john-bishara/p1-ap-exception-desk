@@ -54,14 +54,20 @@ def test_column_row_and_booking_lines(ingested: TestClient) -> None:
 
 def test_release_adds_variance_invoice(ingested: TestClient) -> None:
     t = token(ingested, "release_invoice", "RE-2026-1111")
-    assert ingested.post("/api/invoices/RE-2026-1111/release", headers={"X-Approval-Token": t}).status_code == 200
+    assert (
+        ingested.post("/api/invoices/RE-2026-1111/release", headers={"X-Approval-Token": t}).status_code
+        == 200
+    )
     _, raw = export(ingested)
     assert len(records(raw)) - 2 == 9
 
 
 def test_validation_error_cannot_be_released(ingested: TestClient) -> None:
     t = token(ingested, "release_invoice", "RE-2026-1103")
-    assert ingested.post("/api/invoices/RE-2026-1103/release", headers={"X-Approval-Token": t}).status_code == 409
+    assert (
+        ingested.post("/api/invoices/RE-2026-1103/release", headers={"X-Approval-Token": t}).status_code
+        == 409
+    )
 
 
 def test_accounts_only_from_kontierung(ingested: TestClient) -> None:
@@ -79,11 +85,14 @@ def test_export_requires_token_and_valid_month(ingested: TestClient) -> None:
     assert ingested.get("/api/export/extf?month=2026-13", headers={"X-Approval-Token": t}).status_code == 422
 
 
-@pytest.mark.parametrize(("raw", "clean"), [
-    ("RE 2026/1101", "RE2026/1101"),
-    ("Rechnung Nr. Ä-ü 7", "RechnungNrAe-ue7"),
-    ("X" * 50, "X" * 36),
-    ("A;B,C:D.E", "ABCDE"),
-])
+@pytest.mark.parametrize(
+    ("raw", "clean"),
+    [
+        ("RE 2026/1101", "RE2026/1101"),
+        ("Rechnung Nr. Ä-ü 7", "RechnungNrAe-ue7"),
+        ("X" * 50, "X" * 36),
+        ("A;B,C:D.E", "ABCDE"),
+    ],
+)
 def test_sanitize_belegfeld(raw: str, clean: str) -> None:
     assert sanitize_belegfeld(raw) == clean

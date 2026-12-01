@@ -1,0 +1,84 @@
+{
+  "name": "AP Exception Desk - ingest, human approval, EXTF export",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "6f1f1a10-0001-4c2a-9a01-000000000001",
+      "name": "Start (manual)",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [0, 0]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://localhost:8001/api/invoices/ingest",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\"batch\": \"demo\"}",
+        "options": {}
+      },
+      "id": "6f1f1a10-0002-4c2a-9a01-000000000002",
+      "name": "Ingest demo batch",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [220, 0]
+    },
+    {
+      "parameters": {
+        "resume": "webhook",
+        "httpMethod": "POST",
+        "options": {}
+      },
+      "id": "6f1f1a10-0003-4c2a-9a01-000000000003",
+      "name": "Wait for human approval",
+      "notes": "A human reviews the exceptions in the AP Exception Desk UI and clicks 'Export'. The UI issues a short-lived approval token; the human POSTs {\"token\": \"...\", \"month\": \"YYYY-MM\"} to this node's resume URL. The workflow cannot issue tokens itself.",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [440, 0],
+      "webhookId": "6f1f1a10-0003-4c2a-9a01-0000000000aa"
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "=http://localhost:8001/api/export/extf?month={{ $json.body.month }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Approval-Token",
+              "value": "={{ $json.body.token }}"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "id": "6f1f1a10-0004-4c2a-9a01-000000000004",
+      "name": "Export DATEV EXTF (approved)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [660, 0]
+    }
+  ],
+  "connections": {
+    "Start (manual)": {
+      "main": [[{ "node": "Ingest demo batch", "type": "main", "index": 0 }]]
+    },
+    "Ingest demo batch": {
+      "main": [[{ "node": "Wait for human approval", "type": "main", "index": 0 }]]
+    },
+    "Wait for human approval": {
+      "main": [[{ "node": "Export DATEV EXTF (approved)", "type": "main", "index": 0 }]]
+    }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" },
+  "pinData": {},
+  "meta": { "templateCredsSetupCompleted": true }
+}
