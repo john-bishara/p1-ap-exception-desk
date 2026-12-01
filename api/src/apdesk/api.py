@@ -29,6 +29,8 @@ class IngestBody(BaseModel):
 class TokenBody(BaseModel):
     action: str = Field(max_length=40)
     target_id: str = Field(max_length=80)
+    # approve_draft: SHA-256 of the draft text the UI displayed (recipient, subject, body; desk.draft_fingerprint)
+    content_sha256: str | None = Field(default=None, pattern=r"^[0-9a-fA-F]{64}$")
 
 
 class DraftEdit(BaseModel):
@@ -156,24 +158,38 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     def exception(exception_id: str) -> dict[str, Any]:
         return desk().exception(_check_id(exception_id))
 
+    def require_ui_secret(secret: str | None, action: str, target_id: str) -> Desk:
+        """Local-demo guard, not authentication: the UI proxy adds the per-install secret for requests that
+        look like same-origin browser clicks. Any process running as the same OS user can read the secret
+        file or forge those headers (docs/SECURITY.md, residual risk 1)."""
+        d = desk()
+        if not secret or not hmac.compare_digest(secret, d.ui_secret):
+            d.store.audit("ui_secret_denied", action, target_id, "missing/invalid UI secret")
+            raise HTTPException(403, "only the desk UI may do this")
+        return d
+
     @app.put("/api/drafts/{draft_id}")
     @_errors
-    def edit(draft_id: str, body: DraftEdit) -> dict[str, Any]:
-        return desk().edit_draft(_check_id(draft_id), body.body, body.subject)
+    def edit(
+        draft_id: str, body: DraftEdit, x_desk_ui_secret: str | None = Header(default=None)
+    ) -> dict[str, Any]:
+        d = require_ui_secret(x_desk_ui_secret, "edit_draft", draft_id)
+        return d.edit_draft(_check_id(draft_id), body.body, body.subject)
 
     @app.post("/api/approval-tokens")
     @_errors
     def issue_token(body: TokenBody, x_desk_ui_secret: str | None = Header(default=None)) -> dict[str, Any]:
+        # MCP clients and n8n do not get the secret, so they cannot mint tokens through the proxy. This keeps
+        # automations behind a human click in a local demo; it does not stop a process of the same OS user.
         d = desk()
-        # Only the UI proxy holds this per-install secret and adds it for same-origin browser clicks.
-        # MCP clients, n8n and other API callers cannot mint approval tokens.
         if not x_desk_ui_secret or not hmac.compare_digest(x_desk_ui_secret, d.ui_secret):
             d.store.audit("token_issue_denied", body.action, body.target_id, "missing/invalid UI secret")
             raise HTTPException(403, "approval tokens are issued only to the desk UI")
         if body.action not in ACTIONS:
             raise ValueError("unknown action")
         _check_id(body.target_id)
-        return {"token": d.issue_token(body.action, body.target_id), "ttl_s": s.token_ttl_s}
+        token = d.issue_token(body.action, body.target_id, body.content_sha256)
+        return {"token": token, "ttl_s": s.token_ttl_s}
 
     @app.post("/api/drafts/{draft_id}/approve")
     @_errors

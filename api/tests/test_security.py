@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 
 from apdesk.api import create_app
 from apdesk.config import Settings
-from tests.conftest import FIXTURES, token
+from tests.conftest import FIXTURES, edit, token
 
 
 def _copy_fixtures(tmp_path: Path) -> Path:
@@ -61,7 +61,7 @@ def test_untrusted_host_rejected(client: TestClient) -> None:
 
 def test_oversized_body_rejected(ingested: TestClient) -> None:
     big = "x" * 1_100_000
-    assert ingested.put("/api/drafts/DR-RE-2026-1103", json={"body": big}).status_code == 413
+    assert edit(ingested, "DR-RE-2026-1103", **{"body": big}).status_code == 413
 
 
 def test_redactor_broader_formats() -> None:
@@ -91,9 +91,7 @@ def test_prompt_data_block_cannot_be_closed_by_supplier_text(settings: Settings,
 
 
 def test_outbox_headers_cannot_be_injected(ingested: TestClient, settings: Settings) -> None:
-    r = ingested.put(
-        "/api/drafts/DR-RE-2026-1103", json={"body": "x", "subject": "Hi\r\nBcc: evil@example.org"}
-    )
+    r = edit(ingested, "DR-RE-2026-1103", **{"body": "x", "subject": "Hi\r\nBcc: evil@example.org"})
     assert r.status_code == 422
     t = token(ingested, "approve_draft", "DR-RE-2026-1103")
     ingested.post("/api/drafts/DR-RE-2026-1103/approve", headers={"X-Approval-Token": t})

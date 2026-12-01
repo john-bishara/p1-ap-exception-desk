@@ -13,7 +13,7 @@ from apdesk.config import Settings
 from apdesk.matching.po_match import PoLine, match
 from apdesk.parsing import parse_invoice
 from apdesk.validation.rules import validate
-from tests.conftest import DEMO_INVOICES, FIXTURES, token
+from tests.conftest import DEMO_INVOICES, FIXTURES, edit, token
 
 
 def _fx(tmp_path: Path) -> Path:
@@ -75,7 +75,7 @@ def test_changed_iban_is_flagged(settings: Settings, tmp_path: Path) -> None:
 
 def test_approve_token_bound_to_draft_text(ingested: TestClient) -> None:
     t = token(ingested, "approve_draft", "DR-RE-2026-1103")
-    ingested.put("/api/drafts/DR-RE-2026-1103", json={"body": "Text that no human reviewed."})
+    edit(ingested, "DR-RE-2026-1103", **{"body": "Text that no human reviewed."})
     r = ingested.post("/api/drafts/DR-RE-2026-1103/approve", headers={"X-Approval-Token": t})
     assert r.status_code == 403 and "content changed" in r.json()["detail"]
 

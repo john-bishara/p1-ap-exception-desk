@@ -2,7 +2,8 @@
 // Windows Application Control on the build machine; see ARCHITECTURE.md Decisions).
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { allowedHosts, isSameOriginClick } from "./proxy-guard.ts";
+import { draftCanonical, draftFingerprint } from "./fingerprint.ts";
+import { allowedHosts, isSameOriginClick, needsUiSecret } from "./proxy-guard.ts";
 import { DIFF_KIND_TEXT, diffKindText, fileErrorSummary, modeBadgeText } from "./labels.ts";
 import { ROI_DEFAULTS, monthlySaving } from "./roi.ts";
 
@@ -55,5 +56,28 @@ describe("mode badge", () => {
     assert.equal(modeBadgeText("offline"), "OFFLINE (recorded AI)");
     assert.equal(modeBadgeText("live"), "LIVE (Claude API)");
     assert.equal(modeBadgeText("claude-cli"), "LOCAL TEST (Claude Code CLI)");
+  });
+});
+
+describe("draft fingerprint", () => {
+  // Same vector as api/tests/test_review2.py (FP_VECTOR): recipient null, umlauts, newline in the body.
+  it("matches the backend hash", async () => {
+    assert.equal(draftCanonical(null, "Rückfrage", "Zeile 1\nZeile 2"), "\nRückfrage\nZeile 1\nZeile 2");
+    assert.equal(
+      await draftFingerprint(null, "Rückfrage", "Zeile 1\nZeile 2"),
+      "9270f8b30ca2b7cf4ff1ab99c08831151a20aedb6d35febba182f95c042965cb", // pragma: allowlist secret
+    );
+  });
+  it("changes when the body changes", async () => {
+    assert.notEqual(await draftFingerprint("a@b.example", "S", "x"), await draftFingerprint("a@b.example", "S", "y"));
+  });
+});
+
+describe("UI secret routes", () => {
+  it("covers token issue and draft edits only", () => {
+    assert.equal(needsUiSecret("POST", ["approval-tokens"]), true);
+    assert.equal(needsUiSecret("PUT", ["drafts", "DR-1"]), true);
+    assert.equal(needsUiSecret("POST", ["drafts", "DR-1", "approve"]), false);
+    assert.equal(needsUiSecret("GET", ["approval-tokens"]), false);
   });
 });

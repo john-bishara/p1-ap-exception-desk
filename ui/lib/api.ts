@@ -89,13 +89,15 @@ export const api = {
   exception: (id: string) => call<DeskException>(`/api/exceptions/${encodeURIComponent(id)}`),
   outbox: () => call<OutboxItem[]>("/api/outbox"),
   editDraft: (id: string, body: string) => call<Draft>(`/api/drafts/${encodeURIComponent(id)}`, json("PUT", { body })),
-  // A token is requested only inside a click handler: this is the human-approval step.
-  async token(action: Action, targetId: string): Promise<string> {
-    const r = await call<{ token: string }>("/api/approval-tokens", json("POST", { action, target_id: targetId }));
+  // A token is requested only inside a click handler: this is the human-approval step. For approve_draft,
+  // contentSha256 is the hash of the draft text on screen (lib/fingerprint.ts); the server refuses if it changed.
+  async token(action: Action, targetId: string, contentSha256?: string): Promise<string> {
+    const body = { action, target_id: targetId, ...(contentSha256 ? { content_sha256: contentSha256 } : {}) };
+    const r = await call<{ token: string }>("/api/approval-tokens", json("POST", body));
     return r.token;
   },
-  async approve(id: string) {
-    const t = await api.token("approve_draft", id);
+  async approve(id: string, displayedSha256: string) {
+    const t = await api.token("approve_draft", id, displayedSha256);
     return call<Draft>(`/api/drafts/${encodeURIComponent(id)}/approve`, withApproval(t));
   },
   async reject(id: string) {

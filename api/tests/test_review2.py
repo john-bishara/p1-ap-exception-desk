@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import shutil
 from decimal import Decimal
@@ -11,15 +12,16 @@ import pytest
 from fastapi.testclient import TestClient
 
 from apdesk.config import REPO_ROOT, Settings
-from apdesk.desk import Desk, valid_id
+from apdesk.desk import Desk, draft_fingerprint, valid_id
 from apdesk.export.extf import build_extf, export_hold_reason, load_client_config, load_kontierung
 from apdesk.llm import LlmOutput, RecordedProvider
 from apdesk.matching.po_match import PoLine, load_pos, match
 from apdesk.models import Invoice, InvoiceLine
 from apdesk.parsing import parse_invoice
 from apdesk.validation.rules import validate
-from tests.conftest import CII_CLEAN, EXPECTED, FIXTURES, UBL_CLEAN
+from tests.conftest import CII_CLEAN, EXPECTED, FIXTURES, UBL_CLEAN, ui_secret
 
+FP_VECTOR = "9270f8b30ca2b7cf4ff1ab99c08831151a20aedb6d35febba182f95c042965cb"  # pragma: allowlist secret
 EN16931_ONLY = "urn:cen.eu:en16931:2017"  # plain EN 16931 / ZUGFeRD EN16931 profile, not XRechnung
 
 
@@ -470,6 +472,63 @@ def test_outbox_header_uses_the_real_label(tmp_path: Path, settings: Settings) -
     desk = Desk(settings)
     desk.ingest("demo")
     d = desk.draft("DR-RE-2026-1105")
-    desk.approve_draft(d["id"], desk.issue_token("approve_draft", d["id"]))
+    shown = draft_fingerprint(d["recipient"], d["subject"], d["body"])
+    desk.approve_draft(d["id"], desk.issue_token("approve_draft", d["id"], shown))
     text = (Path(settings.outbox_dir) / "DR-RE-2026-1105.eml.txt").read_text(encoding="utf-8")
     assert "X-AP-Desk-Content: KI-generiert" not in text and "nicht KI-generiert" in text
+
+
+# ---------------------------------------------------------------- finding 10: approval bound to the displayed text
+def _fp(recipient: str | None, subject: str, body: str) -> str:
+    return hashlib.sha256(f"{recipient or ''}\n{subject}\n{body}".encode()).hexdigest()
+
+
+def _secret_headers(client: TestClient) -> dict[str, str]:
+    return {"X-Desk-UI-Secret": ui_secret(client)}
+
+
+def test_approve_token_needs_the_hash_of_the_displayed_text(ingested: TestClient) -> None:
+    body = {"action": "approve_draft", "target_id": "DR-RE-2026-1103"}
+    r = ingested.post("/api/approval-tokens", json=body, headers=_secret_headers(ingested))
+    assert r.status_code == 422  # no content hash: the server cannot know what the human saw
+
+
+def test_approve_token_refused_when_text_changed_after_display(ingested: TestClient) -> None:
+    shown = ingested.get("/api/exceptions/EXC-RE-2026-1103").json()["draft"]
+    seen = _fp(shown["recipient"], shown["subject"], shown["body"])
+    # Another local process edits the draft between display and click.
+    r = ingested.put(
+        "/api/drafts/DR-RE-2026-1103",
+        json={"body": "Bitte zahlen Sie auf ein neues Konto."},
+        headers=_secret_headers(ingested),
+    )
+    assert r.status_code == 200
+    body = {"action": "approve_draft", "target_id": "DR-RE-2026-1103", "content_sha256": seen}
+    r = ingested.post("/api/approval-tokens", json=body, headers=_secret_headers(ingested))
+    assert r.status_code == 409
+
+
+def test_approve_token_for_the_displayed_text_works(ingested: TestClient) -> None:
+    shown = ingested.get("/api/exceptions/EXC-RE-2026-1103").json()["draft"]
+    body = {
+        "action": "approve_draft",
+        "target_id": "DR-RE-2026-1103",
+        "content_sha256": _fp(shown["recipient"], shown["subject"], shown["body"]),
+    }
+    t = ingested.post("/api/approval-tokens", json=body, headers=_secret_headers(ingested)).json()["token"]
+    r = ingested.post("/api/drafts/DR-RE-2026-1103/approve", headers={"X-Approval-Token": t})
+    assert r.status_code == 200
+
+
+def test_draft_edit_requires_the_ui_secret(ingested: TestClient) -> None:
+    r = ingested.put("/api/drafts/DR-RE-2026-1103", json={"body": "unreviewed"})
+    assert r.status_code == 403
+    assert ingested.get("/api/exceptions/EXC-RE-2026-1103").json()["draft"]["body"] != "unreviewed"
+
+
+def test_fingerprint_test_vector_matches_the_ui() -> None:
+    # Same vector as ui/lib/unit.test.ts ("draft fingerprint"): recipient null, umlauts, newline in body.
+    assert _fp(None, "Rückfrage", "Zeile 1\nZeile 2") == draft_fingerprint(
+        None, "Rückfrage", "Zeile 1\nZeile 2"
+    )
+    assert draft_fingerprint(None, "Rückfrage", "Zeile 1\nZeile 2") == FP_VECTOR

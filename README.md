@@ -132,9 +132,13 @@ Other parts of the desk:
   row is copied from DATEV's example file. **Not DATEV-certified**, and not test-imported into DATEV.
 - **MCP server.** `uv run --project api python -m apdesk.mcp_server` provides:
   - read tools `list_exceptions` and `get_exception`;
-  - write tools `approve_draft`, `reject_draft` and `export_extf`. These need a short-lived approval token
-    issued only after a human click in the UI: "Issue approve/reject token" on a draft, or "Issue one-time
-    export token". An approve token covers only the draft text shown at that moment.
+  - write tools `approve_draft`, `reject_draft` and `export_extf`. These need a short-lived, single-use
+    approval token that the UI issues on a click ("Issue approve/reject token" on a draft, or "Issue
+    one-time export token"). The UI sends the hash of the draft text it displays; the API issues an approve
+    token only if the stored draft still matches, and the token is void if the text changes afterwards.
+  - This keeps automations behind a human click **in a local demo**. It is not authentication: the UI proxy
+    recognises a "click" by browser headers that any local process can forge, and any process running as
+    the same OS user can read the per-install secret and mint tokens itself (docs/SECURITY.md).
 - **n8n.** [`integrations/n8n/ap_exception_desk.workflow.json`](integrations/n8n/ap_exception_desk.workflow.json)
   runs ingest, then a Wait node (the human approval step), then the export. It is **structure-tested, not
   import-tested in n8n**.
@@ -168,8 +172,9 @@ Full text: [`docs/COMPLIANCE.md`](docs/COMPLIANCE.md). Security review: [`docs/S
   are synthetic.
 - The UI exports the demo month (Nov 2026) only, and there is no export ledger: exporting the same month twice duplicates bookings in DATEV. Fiscal-year start is client config.
 - Credit notes (type 381) and non-EUR invoices are held from the export for the Steuerberater to book by hand.
-- Single-user, local tool with no login. Anything running as the same OS user could trigger approvals (see
-  SECURITY.md). Put it behind your SSO before shared use.
+- Single-user, local tool with no login. The approval tokens and the per-install UI secret are a local-demo
+  guard, not authentication: anything running as the same OS user can read the secret, forge the browser
+  headers the proxy checks, and mint tokens (docs/SECURITY.md). Put it behind your SSO before shared use.
 - Not included: IMAP/SMTP, DATEV API upload, payments, GoBD archiving, multi-user auth, hosted deployment.
 - The UI is in English; the AI explanations and supplier drafts are in German.
 

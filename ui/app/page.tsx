@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { api, type DeskException, type Draft, type FileError, type Invoice, type Label, type LineDiff, type Mode, type OutboxItem } from "@/lib/api";
+import { draftFingerprint } from "@/lib/fingerprint";
 import { diffKindText, fileErrorSummary, modeBadgeText } from "@/lib/labels";
 import { ROI_DEFAULTS, formatEur, monthlySaving, type RoiInputs } from "@/lib/roi";
 
@@ -143,7 +144,8 @@ export default function Desk() {
     run(async () => {
       if (!exc?.draft) return;
       if (draftBody !== exc.draft.body) await api.editDraft(exc.draft.id, draftBody);
-      await api.approve(exc.draft.id);
+      // Bind the approval to exactly what is on screen: recipient, subject and the text in the editor.
+      await api.approve(exc.draft.id, await draftFingerprint(exc.draft.recipient, exc.draft.subject, draftBody));
       setExc(await api.exception(exc.id));
       await refresh();
       return "Draft approved and placed in the outbox. Nothing was sent.";
@@ -170,7 +172,8 @@ export default function Desk() {
     run(async () => {
       if (!exc?.draft) return;
       if (draftBody !== exc.draft.body) await api.editDraft(exc.draft.id, draftBody); // token covers this exact text
-      setAutomationToken(await api.token(action, exc.draft.id));
+      const shown = action === "approve_draft" ? await draftFingerprint(exc.draft.recipient, exc.draft.subject, draftBody) : undefined;
+      setAutomationToken(await api.token(action, exc.draft.id, shown));
       return `One-time ${action === "approve_draft" ? "approve" : "reject"} token for ${exc.draft.id} issued (5 minutes).`;
     });
 

@@ -10,7 +10,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from apdesk.config import REPO_ROOT, Settings
-from tests.conftest import EXPECTED, token
+from tests.conftest import EXPECTED, edit, token
 
 N_EXC = sum(1 for v in EXPECTED.values() if v["label"] != "clean")
 
@@ -33,7 +33,7 @@ def test_each_exception_has_explanation_and_draft(ingested: TestClient) -> None:
 def test_approve_requires_token_and_writes_outbox(ingested: TestClient, settings: Settings) -> None:
     d = ingested.get("/api/exceptions/EXC-RE-2026-1109").json()["draft"]
     assert ingested.post(f"/api/drafts/{d['id']}/approve").status_code == 403
-    r = ingested.put(f"/api/drafts/{d['id']}", json={"body": d["body"] + "\nVielen Dank."})
+    r = edit(ingested, d["id"], **{"body": d["body"] + "\nVielen Dank."})
     assert r.status_code == 200
     t = token(ingested, "approve_draft", d["id"])
     r = ingested.post(f"/api/drafts/{d['id']}/approve", headers={"X-Approval-Token": t})
@@ -44,7 +44,7 @@ def test_approve_requires_token_and_writes_outbox(ingested: TestClient, settings
     assert ingested.get("/api/outbox").json()[0]["sent"] is False
     # token is single-use; approved drafts cannot be edited
     assert ingested.post(f"/api/drafts/{d['id']}/approve", headers={"X-Approval-Token": t}).status_code == 403
-    assert ingested.put(f"/api/drafts/{d['id']}", json={"body": "x"}).status_code == 409
+    assert edit(ingested, d["id"], **{"body": "x"}).status_code == 409
 
 
 def test_token_bound_to_action_and_target(ingested: TestClient) -> None:

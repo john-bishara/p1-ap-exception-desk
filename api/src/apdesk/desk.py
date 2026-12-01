@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import csv
 import hashlib
+import hmac
 import json
 import re
 import secrets
@@ -604,13 +605,25 @@ class Desk:
 
     @staticmethod
     def _draft_fingerprint(d: dict[str, Any]) -> str:
-        return hashlib.sha256(f"{d['recipient']}\n{d['subject']}\n{d['body']}".encode()).hexdigest()
+        return draft_fingerprint(d["recipient"], d["subject"], d["body"])
 
-    def issue_token(self, action: str, target_id: str) -> str:
-        """Issue a human-approval token. An approve token is bound to the exact draft text shown right now."""
+    def issue_token(self, action: str, target_id: str, content_sha256: str | None = None) -> str:
+        """Issue a human-approval token.
+
+        An approve token needs `content_sha256`: the hash of the recipient, subject and body the UI DISPLAYED
+        when the human clicked (see draft_fingerprint). If the stored draft differs (edited by anything else
+        in between), no token is issued; the token is then bound to that text, so a later edit voids it too.
+        """
         fingerprint = ""
         if action == "approve_draft":
+            if not content_sha256:
+                raise ValueError("content_sha256 of the displayed draft is required for approve_draft")
             fingerprint = self._draft_fingerprint(self.draft(target_id))
+            if not hmac.compare_digest(fingerprint, content_sha256.lower()):
+                self.store.audit(
+                    "token_issue_denied", action, target_id, "draft differs from the displayed text"
+                )
+                raise Conflict("the draft changed after it was displayed; reload it and review again")
         return self.approvals.issue(action, target_id, fingerprint)
 
     def approve_draft(self, draft_id: str, token: str | None) -> dict[str, Any]:
@@ -685,6 +698,11 @@ class Desk:
         name, data, n = build_extf(items, month, client, kont)
         self.store.audit("extf_exported", "export_extf", month, f"{name} ({n} lines; {NOTE})")
         return name, data, n
+
+
+def draft_fingerprint(recipient: str | None, subject: str, body: str) -> str:
+    """SHA-256 over "<recipient or ''>\n<subject>\n<body>" (UTF-8). ui/lib/fingerprint.ts computes the same."""
+    return hashlib.sha256(f"{recipient or ''}\n{subject}\n{body}".encode()).hexdigest()
 
 
 def ai_label(ai_generated: bool, ai_source: str) -> str:

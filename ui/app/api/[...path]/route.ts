@@ -3,11 +3,12 @@
 //
 // Security (docs/SECURITY.md):
 // - Host allowlist (DNS-rebinding guard): only localhost:3001 / 127.0.0.1:3001 by default (UI_ALLOWED_HOSTS).
-// - Approval tokens: the backend issues them only with the per-install UI secret. This proxy adds the secret
-//   ONLY to same-origin browser POSTs to /api/approval-tokens (a human click in this UI).
+// - Approval tokens and draft edits: the backend accepts them only with the per-install UI secret. This proxy
+//   adds the secret ONLY to requests that look like same-origin browser clicks (POST /api/approval-tokens,
+//   PUT /api/drafts/{id}). Those headers can be forged by any local process: a local-demo guard, not auth.
 import { readFileSync } from "node:fs";
 import { NextRequest } from "next/server";
-import { allowedHosts, isSameOriginClick } from "@/lib/proxy-guard";
+import { allowedHosts, isSameOriginClick, needsUiSecret } from "@/lib/proxy-guard";
 
 export const dynamic = "force-dynamic";
 
@@ -45,10 +46,10 @@ async function proxy(req: NextRequest, ctx: { params: Promise<{ path: string[] }
     const v = req.headers.get(h);
     if (v) headers.set(h, v);
   }
-  if (req.method === "POST" && path.join("/") === "approval-tokens") {
+  if (needsUiSecret(req.method, path)) {
     const secret = uiSecret();
     if (!secret || !isSameOriginClick(req.headers, hosts)) {
-      return Response.json({ detail: "approval tokens are issued only for clicks in this UI" }, { status: 403 });
+      return Response.json({ detail: "only clicks in this UI may do this" }, { status: 403 });
     }
     headers.set("x-desk-ui-secret", secret);
   }

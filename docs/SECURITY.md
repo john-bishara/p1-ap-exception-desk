@@ -22,7 +22,9 @@ Result: 2 high, 3 medium and 4 low findings. Secrets handling and the XML parser
 
 ### Accepted residual risks (logged, not fixed)
 1. **Same-machine processes.** A process running as the same OS user can read `data/ui_secret` or forge
-   browser headers against the UI proxy, and so mint a token.
+   the `Sec-Fetch-Site` / `Origin` headers against the UI proxy, and so edit drafts and mint tokens. The
+   secret and the header check are a guard for a local demo (they keep MCP/n8n automations behind a human
+   click), not authentication.
    - *Reason:* this is a single-user, client-hosted desktop tool. Multi-user authentication is explicitly out
      of scope (OUT_OF_SCOPE: "multi-user auth"). The OS account is the trust boundary.
    - *Recommendation for production:* put the UI behind the company SSO / reverse-proxy login.
@@ -45,7 +47,7 @@ Run by the project `security-auditor` agent (registered by then), read-only, on 
 | N3 | low | body limit trusted Content-Length; proxy unbounded | **Fixed.** POST/PUT need a numeric Content-Length (411/400); the proxy caps bodies at 1 MB. | 0bed515 |
 | N4 | low | `testserver` in the production host allowlist | **Fixed.** Added only by the test settings. | 0bed515 |
 | N5 | low | UI secret world-readable (0644) | **Fixed.** 0600; in compose the UI container runs as the API's uid. The whole data volume is still mounted read-only into the UI (accepted: same trust domain, documented). | 0bed515 |
-| N6 | note | draft could change between review and approve | **Fixed.** Approve tokens are bound to a hash of recipient + subject + body. | 0dd52ca |
+| N6 | note | draft could change between review and approve | **Fixed.** Approve tokens are bound to a hash of recipient + subject + body. Since the second review the hash comes from the text the UI *displayed* (sent with the click); the API refuses to issue a token if the stored draft differs, and draft edits (`PUT /api/drafts/{id}`) need the UI secret too. | 0dd52ca, second review |
 
 The Step-8 code review (D26) also raised security-relevant items, all fixed in 0dd52ca:
 - IBAN and supplier cross-check against master data (payment-diversion signal);
