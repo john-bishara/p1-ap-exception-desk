@@ -310,6 +310,9 @@ export default function Desk() {
                   >
                     {current.export_status === "exportable" ? "Exportable" : "Held: not exported"}
                   </span>
+                  {current.export_hold_reason && (
+                    <span lang="de" className="max-w-[28ch] text-right text-xs text-ink-soft">{current.export_hold_reason}</span>
+                  )}
                 </div>
               </div>
 

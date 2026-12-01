@@ -29,6 +29,7 @@ export type Invoice = {
   diffs: LineDiff[];
   released: boolean;
   export_status: "exportable" | "held: not exported";
+  export_hold_reason: string | null; // same rule the EXTF export applies
   exception_id: string | null;
 };
 export type Draft = { id: string; status: "draft" | "approved_for_send" | "rejected"; recipient: string | null; subject: string; body: string };

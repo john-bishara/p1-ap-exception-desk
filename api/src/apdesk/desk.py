@@ -16,7 +16,14 @@ from typing import Any
 from apdesk.approval import Approvals
 from apdesk.classify import classify
 from apdesk.config import Settings
-from apdesk.export.extf import NOTE, build_extf, load_client_config, load_kontierung, parse_month
+from apdesk.export.extf import (
+    NOTE,
+    build_extf,
+    export_hold_reason,
+    load_client_config,
+    load_kontierung,
+    parse_month,
+)
 from apdesk.llm import LlmOutput, Provider, make_provider
 from apdesk.matching.po_match import PoLine, load_pos, match
 from apdesk.models import Invoice, LineDiff, RuleFailure
@@ -488,10 +495,10 @@ class Desk:
             raise NotFound(iid)
         return self._invoice_view(row)
 
-    @staticmethod
-    def _invoice_view(r: dict[str, Any]) -> dict[str, Any]:
+    def _invoice_view(self, r: dict[str, Any]) -> dict[str, Any]:
         inv = json.loads(r["invoice_json"])
-        exportable = r["label"] == "clean" or bool(r["released"])
+        hold = self._hold_reason(r)
+        exportable = hold is None
         return {
             "invoice_id": r["invoice_id"],
             "invoice_number": r.get("invoice_number") or inv["invoice_id"],
@@ -512,8 +519,18 @@ class Desk:
             "diffs": json.loads(r["diffs_json"]),
             "released": bool(r["released"]),
             "export_status": "exportable" if exportable else "held: not exported",
+            "export_hold_reason": hold,
             "exception_id": None if r["label"] == "clean" else f"EXC-{r['invoice_id']}",
         }
+
+    def _hold_reason(self, r: dict[str, Any]) -> str | None:
+        """One rule for the view and the export: label/release first, then what the EXTF writer can book."""
+        if r["label"] == "validation_error":
+            return "Formfehler: korrigierte Rechnung anfordern"
+        if r["label"] == "po_variance" and not r["released"]:
+            return "Abweichung: erst nach Klärung oder Freigabe"
+        client = load_client_config(self.s.config_dir / "extf.toml")
+        return export_hold_reason(Invoice.model_validate_json(r["invoice_json"]), client)
 
     def exceptions(self) -> list[dict[str, Any]]:
         rows = self.store.all("SELECT id FROM exceptions WHERE retired = 0 ORDER BY id")
@@ -647,9 +664,8 @@ class Desk:
     def export_extf(self, month: str, token: str | None) -> tuple[str, bytes, int]:
         parse_month(month)
         self.approvals.consume(token, "export_extf", month)
-        rows = self.store.all(
-            "SELECT * FROM invoices WHERE label = 'clean' OR (released = 1 AND label = 'po_variance')"
-        )
+        # Same rule as the view's export_status (finding: the view must not promise what the export skips).
+        rows = [r for r in self.store.all("SELECT * FROM invoices") if self._hold_reason(r) is None]
         items = [(Invoice.model_validate_json(r["invoice_json"]), r["supplier_id"]) for r in rows]
         client = load_client_config(self.s.config_dir / "extf.toml")
         kont = load_kontierung(self.s.config_dir / "kontierung.csv")

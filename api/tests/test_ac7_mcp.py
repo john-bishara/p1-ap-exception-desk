@@ -40,7 +40,8 @@ def test_reject_and_export_need_tokens(ingested: TestClient) -> None:
         tools.export_extf("2026-11", "nope")
     t = token(ingested, "export_extf", "2026-11")
     out = tools.export_extf("2026-11", t)
-    assert out["filename"].startswith("EXTF_") and out["booking_lines"] == 8
+    data_rows = [ln for ln in out["content_cp1252"].split("\r\n")[2:] if ln]
+    assert out["filename"].startswith("EXTF_") and out["booking_lines"] == len(data_rows) > 8
 
 
 def test_server_registers_tools() -> None:

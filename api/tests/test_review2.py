@@ -10,8 +10,9 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from apdesk.config import Settings
+from apdesk.config import REPO_ROOT, Settings
 from apdesk.desk import Desk, valid_id
+from apdesk.export.extf import build_extf, export_hold_reason, load_client_config, load_kontierung
 from apdesk.llm import LlmOutput
 from apdesk.matching.po_match import PoLine, load_pos, match
 from apdesk.models import Invoice, InvoiceLine
@@ -376,3 +377,50 @@ def test_invoice_and_ai_output_are_written_atomically(
     failed = {e["file"] for e in res["file_errors"]}
     assert "RE-2026-1105.xml" in failed
     assert desk.store.one("SELECT 1 AS x FROM invoices WHERE invoice_id = 'RE-2026-1105'") is None
+
+
+# ---------------------------------------------------------------- findings 5 + 9: EXTF per VAT group, one exportability rule
+def _extf_rows(items: list[tuple[Invoice, str]]) -> list[list[str]]:
+    client = load_client_config(REPO_ROOT / "config" / "extf.toml")
+    kont = load_kontierung(REPO_ROOT / "config" / "kontierung.csv")
+    _, data, _ = build_extf(items, "2026-11", client, kont)
+    return [ln.split(";") for ln in data.decode("cp1252").split("\r\n")[2:] if ln]
+
+
+def test_mixed_rate_invoice_gets_one_row_per_vat_group() -> None:
+    inv = parse_invoice(RE_1102)  # 84.00 at 7 % and 569.00 at 19 %
+    rows = _extf_rows([(inv, "S02")])
+    got = sorted((r[0], r[8]) for r in rows)
+    assert got == [("677,11", '"9"'), ("89,88", '"8"')]
+    total = sum(Decimal(r[0].replace(",", ".")) for r in rows)
+    assert total == inv.tax_inclusive
+
+
+def test_negative_invoice_total_is_booked_on_the_other_side() -> None:
+    inv = parse_invoice(RE_1102)
+    for v in inv.vat_breakdown:
+        v.taxable_amount, v.tax_amount = -(v.taxable_amount or 0), -(v.tax_amount or 0)
+    inv.tax_inclusive = -(inv.tax_inclusive or 0)
+    rows = _extf_rows([(inv, "S02")])
+    assert rows and all(r[1] == '"S"' for r in rows)  # not silently flipped to a positive "H" booking
+
+
+def test_unmapped_vat_category_is_held_with_a_reason() -> None:
+    inv = parse_invoice(RE_1102)
+    inv.vat_breakdown[0].category = "AE"
+    client = load_client_config(REPO_ROOT / "config" / "extf.toml")
+    assert export_hold_reason(inv, client) is not None
+    assert _extf_rows([(inv, "S02")]) == []
+
+
+def test_view_and_export_agree_on_credit_notes(tmp_path: Path, settings: Settings) -> None:
+    text = RE_1102.read_text(encoding="utf-8").replace(
+        "<cbc:InvoiceTypeCode>380</cbc:InvoiceTypeCode>", "<cbc:InvoiceTypeCode>381</cbc:InvoiceTypeCode>"
+    )
+    root = make_batch(tmp_path / "b", xml={"RE-2026-1102.xml": text})
+    desk = new_desk(settings)
+    desk.ingest_dir(root, "t")
+    view = desk.invoice("RE-2026-1102")
+    _, _, n = desk.export_extf("2026-11", desk.issue_token("export_extf", "2026-11"))
+    assert n == 0
+    assert view["export_status"] != "exportable" and view["export_hold_reason"]

@@ -43,7 +43,9 @@ def test_column_row_and_booking_lines(ingested: TestClient) -> None:
     assert rows[1][0].strip('"').startswith("Umsatz")
     assert len(rows[1]) == 125
     data = rows[2:]
-    assert len(data) == 8  # 8 clean invoices, nothing released yet
+    # 8 clean invoices, nothing released yet; one booking row per VAT group, so mixed-rate invoices have 2
+    assert len({r[10] for r in data}) == 8
+    assert len(data) > 8
     for r in data:
         assert len(r) == 125
         assert re.fullmatch(r"\d{4}", r[9])  # Belegdatum DDMM
@@ -59,7 +61,7 @@ def test_release_adds_variance_invoice(ingested: TestClient) -> None:
         == 200
     )
     _, raw = export(ingested)
-    assert len(records(raw)) - 2 == 9
+    assert len({r[10] for r in records(raw)[2:]}) == 9
 
 
 def test_validation_error_cannot_be_released(ingested: TestClient) -> None:

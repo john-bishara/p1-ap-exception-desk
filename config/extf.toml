@@ -6,3 +6,15 @@ sachkontenlaenge = 4
 skr = "04"
 diktatkuerzel = "AP"
 exportiert_von = "AP Exception Desk"
+
+# BEISPIEL / EXAMPLE - confirm with your Steuerberater. Key = "<VAT category>:<rate>" (BT-118:BT-119).
+# Each VAT group of an invoice becomes one booking row. Give EITHER a BU-Schlüssel (Gegenkonto from
+# kontierung.csv) OR an Automatikkonto (used as Gegenkonto, BU key left empty). A group with no entry
+# here (e.g. reverse charge "AE") holds the invoice from export with a visible reason.
+[bu_schluessel]
+"S:19" = "9"   # Vorsteuer 19 %
+"S:7" = "8"    # Vorsteuer 7 %
+"Z:0" = ""     # zero rated: no tax key
+"E:0" = ""     # exempt: no tax key
+
+[automatikkonto]
