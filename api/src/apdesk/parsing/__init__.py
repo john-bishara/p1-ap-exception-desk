@@ -307,7 +307,9 @@ def _cii(r: etree._Element) -> Invoice:
                 **_line_ac(
                     [
                         (_t(ac, "{*}ChargeIndicator/{*}Indicator") == "true", _d(_t(ac, "{*}ActualAmount")))
-                        for ac in li.findall("{*}SpecifiedLineTradeSettlement/{*}SpecifiedTradeAllowanceCharge")
+                        for ac in li.findall(
+                            "{*}SpecifiedLineTradeSettlement/{*}SpecifiedTradeAllowanceCharge"
+                        )
                     ]
                 ),
             )

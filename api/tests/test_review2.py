@@ -52,11 +52,11 @@ def test_bad_iban_on_non_xrechnung_is_still_an_exception() -> None:
 # ---------------------------------------------------------------- finding 6: line allowances / charges (BG-27/28)
 UBL_LINE_AC = (
     '<cbc:LineExtensionAmount currencyID="EUR">800.00</cbc:LineExtensionAmount>'
-    '<cac:AllowanceCharge><cbc:ChargeIndicator>false</cbc:ChargeIndicator>'
-    '<cbc:AllowanceChargeReason>Rabatt</cbc:AllowanceChargeReason>'
+    "<cac:AllowanceCharge><cbc:ChargeIndicator>false</cbc:ChargeIndicator>"
+    "<cbc:AllowanceChargeReason>Rabatt</cbc:AllowanceChargeReason>"
     '<cbc:Amount currencyID="EUR">30.00</cbc:Amount></cac:AllowanceCharge>'
-    '<cac:AllowanceCharge><cbc:ChargeIndicator>true</cbc:ChargeIndicator>'
-    '<cbc:AllowanceChargeReason>Anfahrt</cbc:AllowanceChargeReason>'
+    "<cac:AllowanceCharge><cbc:ChargeIndicator>true</cbc:ChargeIndicator>"
+    "<cbc:AllowanceChargeReason>Anfahrt</cbc:AllowanceChargeReason>"
     '<cbc:Amount currencyID="EUR">8.00</cbc:Amount></cac:AllowanceCharge>'
 )
 CII_LINE_AC = (
