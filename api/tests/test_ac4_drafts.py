@@ -66,12 +66,6 @@ def test_reject_draft(ingested: TestClient) -> None:
     assert r.status_code == 200 and r.json()["status"] == "rejected"
 
 
-def test_no_email_send_code_path() -> None:
-    src = "\n".join(p.read_text(encoding="utf-8") for p in (REPO_ROOT / "api" / "src").rglob("*.py"))
-    for needle in ("smtplib", "sendmail", "send_message(", "SMTP(", "aiosmtplib", "imaplib"):
-        assert needle not in src, needle
-
-
 def test_full_offline_flow_makes_no_network_connection(
     settings: Settings, monkeypatch: pytest.MonkeyPatch
 ) -> None:

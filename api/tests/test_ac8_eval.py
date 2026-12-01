@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from apdesk.eval.run import run_eval
+from apdesk.eval.run import run_eval, score_variance_lines
 from tests.conftest import FIXTURES
 
 
@@ -22,3 +22,15 @@ def test_eval_report_structure(tmp_path: Path) -> None:
     assert 0 <= rep["rule_coverage"]["ratio"] <= 1
     assert rep["official_samples"]["false_error_rate"] == 0.0
     assert rep["official_samples"]["files"] == 66
+    vl = rep["variance_lines"]
+    assert vl["recall"] == 1.0 and vl["missed"] == []  # demo batch: every marked line is flagged
+
+
+def test_variance_line_scoring_counts_misses_and_extras() -> None:
+    expected = {"A": {"variance_lines": [2]}, "B": {"variance_lines": []}}
+    got = {"A": {"diffs": [{"line_id": "1"}, {"line_id": "-"}]}, "B": {"diffs": [{"line_id": "3"}]}}
+    s = score_variance_lines(expected, got)
+    assert s["recall"] == 0.0 and s["precision"] == 0.0
+    assert s["missed"] == ["A:2"] and s["extra"] == ["A:1", "B:3"]
+    perfect = score_variance_lines(expected, {"A": {"diffs": [{"line_id": "2"}]}})
+    assert perfect["recall"] == 1.0 and perfect["precision"] == 1.0

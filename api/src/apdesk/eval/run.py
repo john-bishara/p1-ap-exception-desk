@@ -37,6 +37,33 @@ def _per_class(pairs: list[tuple[str, str]]) -> dict[str, dict[str, float | int]
     return out
 
 
+def score_variance_lines(
+    expected: dict[str, dict[str, Any]], got: dict[str, dict[str, Any]]
+) -> dict[str, Any]:
+    """Line-level check: did the desk flag exactly the invoice lines the fixture author marked?
+
+    Predicted lines = numeric line ids of the invoice's PO diffs (header-level diffs such as supplier/IBAN
+    use line id "-" and are not line findings).
+    """
+    exp_pairs = {(iid, str(n)) for iid, e in expected.items() for n in e.get("variance_lines", [])}
+    got_pairs = {
+        (iid, str(d["line_id"]))
+        for iid in expected
+        for d in got.get(iid, {}).get("diffs", [])
+        if str(d.get("line_id", "")).isdigit()
+    }
+    hit = exp_pairs & got_pairs
+    return {
+        "expected_lines": len(exp_pairs),
+        "flagged_lines": len(got_pairs),
+        "correct": len(hit),
+        "recall": round(len(hit) / len(exp_pairs), 4) if exp_pairs else 1.0,
+        "precision": round(len(hit) / len(got_pairs), 4) if got_pairs else 1.0,
+        "missed": sorted(f"{i}:{n}" for i, n in exp_pairs - got_pairs),
+        "extra": sorted(f"{i}:{n}" for i, n in got_pairs - exp_pairs),
+    }
+
+
 def official_samples(kosit_dir: Path) -> dict[str, Any]:
     files = sorted(kosit_dir.glob("*-INVOICE_*.xml"))
     with_errors: dict[str, list[str]] = {}
@@ -95,6 +122,7 @@ def run_eval(batch_dir: Path, kosit_dir: Path | None, out_path: Path | None) -> 
             "missed": sorted(f"{i}:{r}" for i, r in set(exp_rules) - set(hit)),
             "rules_implemented": len(RULES),
         },
+        "variance_lines": score_variance_lines(expected, got),
         "per_invoice": {
             iid: {"expected": exp["label"], "predicted": got.get(iid, {}).get("label", "missing")}
             for iid, exp in expected.items()
@@ -111,7 +139,8 @@ def run_eval(batch_dir: Path, kosit_dir: Path | None, out_path: Path | None) -> 
 def main() -> int:
     fx = REPO_ROOT / "fixtures"
     rep = run_eval(fx / "heldout", fx / "kosit" / "standard", REPO_ROOT / "docs" / "eval" / "baseline.json")
-    print(json.dumps({k: rep[k] for k in ("label", "accuracy", "per_class", "rule_coverage")}, indent=2))
+    keys = ("label", "accuracy", "per_class", "rule_coverage", "variance_lines")
+    print(json.dumps({k: rep[k] for k in keys}, indent=2))
     print("official-sample false-error rate:", rep["official_samples"]["false_error_rate"])
     return 0
 
