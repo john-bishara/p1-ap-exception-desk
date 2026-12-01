@@ -1,7 +1,9 @@
 {
   "exception_id": "EXC-RE-2026-1103",
-  "model": "recorded (offline demo)",
-  "explanation_de": "Die Summe der Positionsbeträge (Rechnungspositionen netto) stimmt nicht mit dem ausgewiesenen Gesamtbetrag der Positionen überein (Regel BR-CO-10). Die Rechnung weist 10,00 EUR mehr aus, als die einzelnen Positionen ergeben. Bitte beim Lieferanten eine korrigierte Rechnung anfordern.",
-  "draft_subject": "Korrektur Rechnung RE-2026-1103: Summe der Positionen",
-  "draft_body": "Sehr geehrte/r [NAME_1],\n\nbei der Prüfung Ihrer Rechnung RE-2026-1103 ist uns aufgefallen, dass die Summe der Positionsbeträge nicht mit dem ausgewiesenen Nettobetrag der Positionen übereinstimmt (Abweichung 10,00 EUR, EN 16931 Regel BR-CO-10).\n\nBitte senden Sie uns eine korrigierte E-Rechnung an die bekannte Adresse.\n\nMit freundlichen Grüßen\nKreditorenbuchhaltung"
+  "model": "claude-sonnet-5-5",
+  "source": "claude-code-cli",
+  "recorded_at": "2026-12-01",
+  "explanation_de": "Die Rechnung RE-2026-1103 verstößt gegen die Regel BR-CO-10. Die ausgewiesene Summe der Positionen netto (BT-106) beträgt 665,00, die Positionsbeträge ergeben zusammen aber nur 655,00. Die Differenz beträgt 10,00. Es gibt keine Abweichungen zur Bestellung PO-4503. Der Lieferant sollte die Rechnung prüfen und korrigieren.",
+  "draft_subject": "Rechnung RE-2026-1103 (Bestellung PO-4503): Bitte um korrigierte Rechnung",
+  "draft_body": "Guten Tag [NAME_1],\n\nbei der Prüfung Ihrer Rechnung RE-2026-1103 zur Bestellung PO-4503 ist uns eine Unstimmigkeit aufgefallen: Die Summe der Positionen netto (BT-106) ist mit 665,00 angegeben. Die Positionsbeträge (Position 1: Frachtpauschale Leipzig, Position 2: Palettentausch) ergeben zusammen jedoch nur 655,00. Die Differenz beträgt 10,00.\n\nBitte prüfen Sie die Beträge und senden Sie uns eine korrigierte Rechnung. Falls eine Position fehlt, geben Sie diese bitte ebenfalls an.\n\nVielen Dank für Ihre Unterstützung.\n\nFreundliche Grüße\nIhre Kreditorenbuchhaltung"
 }

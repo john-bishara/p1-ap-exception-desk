@@ -1,7 +1,7 @@
 {
   "label": "mechanism demo on synthetic fixtures, not a real-world accuracy claim",
-  "mode": "offline (recorded AI outputs; classification is deterministic, no LLM involved)",
-  "generated_at": "2026-12-01T01:43:04+00:00",
+  "mode": "offline: classification is deterministic (no LLM); explanations/drafts come from fixtures/llm_recordings (recorded once with the Claude Code CLI, see ai_outputs)",
+  "generated_at": "2026-12-01T18:22:20+00:00",
   "batch": "fixtures\\heldout",
   "n_invoices": 6,
   "accuracy": 1.0,
@@ -32,7 +32,56 @@
     "detected_with_same_rule_id": 2,
     "ratio": 1.0,
     "missed": [],
-    "rules_implemented": 21
+    "rules_implemented": 22
+  },
+  "variance_lines": {
+    "expected_lines": 2,
+    "flagged_lines": 2,
+    "correct": 2,
+    "recall": 1.0,
+    "precision": 1.0,
+    "missed": [],
+    "extra": []
+  },
+  "ai_outputs": {
+    "note": "heuristic string checks on the recorded AI text, not a quality score",
+    "exceptions": 4,
+    "ai_generated": 4,
+    "models": [
+      "claude-sonnet-5-5"
+    ],
+    "names_invoice": 4,
+    "names_findings": 4,
+    "per_exception": [
+      {
+        "exception_id": "EXC-RE-HO-2026-002",
+        "ai_generated": true,
+        "model": "claude-sonnet-5-5",
+        "names_invoice": true,
+        "names_findings": true
+      },
+      {
+        "exception_id": "EXC-RE-HO-2026-003",
+        "ai_generated": true,
+        "model": "claude-sonnet-5-5",
+        "names_invoice": true,
+        "names_findings": true
+      },
+      {
+        "exception_id": "EXC-RE-HO-2026-005",
+        "ai_generated": true,
+        "model": "claude-sonnet-5-5",
+        "names_invoice": true,
+        "names_findings": true
+      },
+      {
+        "exception_id": "EXC-RE-HO-2026-006",
+        "ai_generated": true,
+        "model": "claude-sonnet-5-5",
+        "names_invoice": true,
+        "names_findings": true
+      }
+    ]
   },
   "per_invoice": {
     "RE-HO-2026-001": {

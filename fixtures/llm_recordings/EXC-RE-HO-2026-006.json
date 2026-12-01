@@ -1,0 +1,9 @@
+{
+  "exception_id": "EXC-RE-HO-2026-006",
+  "model": "claude-sonnet-5-5",
+  "source": "claude-code-cli",
+  "recorded_at": "2026-12-01",
+  "explanation_de": "Die Rechnung RE-HO-2026-006 von Feldberg Laborbedarf GmbH verstößt gegen die Regel BR-DE-15: Die Käuferreferenz bzw. Leitweg-ID (BT-10) fehlt. Ohne diese Angabe kann die E-Rechnung nicht korrekt verarbeitet werden. Es gibt keine Abweichungen zur Bestellung 4500017006. Der Lieferant sollte eine korrigierte Rechnung mit der Käuferreferenz senden.",
+  "draft_subject": "Rechnung RE-HO-2026-006: Fehlende Käuferreferenz (Leitweg-ID) – Bitte um korrigierte Rechnung",
+  "draft_body": "Sehr geehrte Damen und Herren,\n\nvielen Dank für Ihre Rechnung RE-HO-2026-006 zur Bestellung 4500017006.\n\nBei der Prüfung haben wir festgestellt, dass die Käuferreferenz bzw. Leitweg-ID (BT-10) in der Rechnung fehlt. Diese Angabe ist gemäß Regel BR-DE-15 für die Verarbeitung von E-Rechnungen erforderlich.\n\nBitte senden Sie uns eine korrigierte Rechnung, in der die Käuferreferenz (BT-10) angegeben ist. Die übrigen Angaben, insbesondere die Positionen zur Bestellung, sind nach unserer Prüfung unauffällig.\n\nBei Rückfragen stehen wir gerne zur Verfügung.\n\nFreundliche Grüße\nIhre Kreditorenbuchhaltung"
+}

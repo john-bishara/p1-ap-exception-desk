@@ -1,7 +1,9 @@
 {
   "exception_id": "EXC-RE-2026-1112",
-  "model": "recorded (offline demo)",
-  "explanation_de": "Zwei Abweichungen zur Bestellung: Position 1 ist 3,0 % teurer als bestellt (412,00 statt 400,00 EUR), Position 2 weist 90 statt 80 m² aus. Beide liegen außerhalb der Toleranz (2 % Preis, 0 Einheiten Menge).",
-  "draft_subject": "Rückfrage Rechnung RE-2026-1112: Preis- und Mengenabweichung",
-  "draft_body": "Sehr geehrte/r [NAME_1],\n\nIhre Rechnung RE-2026-1112 weicht von unserer Bestellung PO-4512 ab: Position 1 berechnet 412,00 EUR statt 400,00 EUR, Position 2 berechnet 90 m² statt 80 m². Bitte prüfen Sie die Positionen und senden Sie uns eine korrigierte Rechnung. Für Rückfragen erreichen Sie uns unter der bekannten Adresse.\n\nMit freundlichen Grüßen\nKreditorenbuchhaltung"
+  "model": "claude-sonnet-5-5",
+  "source": "claude-code-cli",
+  "recorded_at": "2026-12-01",
+  "explanation_de": "Bei Rechnung RE-2026-1112 zur Bestellung PO-4512 gibt es zwei Abweichungen. Position 1 (Unterhaltsreinigung Sonderfläche) wurde mit 412,00 statt 400,00 berechnet; das sind 3,00 % mehr und damit über der Preistoleranz von ±2 %. Bei Position 2 (Teppichreinigung) wurden 90 statt 80 Einheiten berechnet; das sind 12,50 % mehr, und es sind keine Mengenabweichungen erlaubt. Verstöße gegen Regeln liegen nicht vor. Die Rechnung sollte erst nach Klärung oder Korrektur durch den Lieferanten freigegeben werden.",
+  "draft_subject": "Rechnung RE-2026-1112 zu Bestellung PO-4512 – Bitte um Korrektur",
+  "draft_body": "Sehr geehrte(r) [NAME_1],\n\nbei der Prüfung Ihrer Rechnung RE-2026-1112 zur Bestellung PO-4512 haben wir zwei Abweichungen von der Bestellung festgestellt:\n\n1. Position 1 (LG-UHR-11, Unterhaltsreinigung Sonderfläche): Bestellt war ein Preis von 400,00, berechnet wurden 412,00. Das entspricht einer Abweichung von 3,00 % und überschreitet unsere Toleranz von ±2 %.\n\n2. Position 2 (LG-TEP, Teppichreinigung in m²): Bestellt waren 80 Einheiten, berechnet wurden 90. Das entspricht einer Abweichung von 12,50 %. Hier ist keine Mengenabweichung zulässig.\n\nBitte senden Sie uns eine korrigierte Rechnung oder eine Gutschrift. Falls die Preise oder Mengen abweichend vereinbart wurden, senden Sie uns bitte den entsprechenden Nachweis, zum Beispiel eine Bestätigung der Bestellanpassung oder einen Leistungsnachweis.\n\nVielen Dank für Ihre Unterstützung.\n\nMit freundlichen Grüßen\nIhre Kreditorenbuchhaltung"
 }

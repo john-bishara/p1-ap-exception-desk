@@ -34,3 +34,11 @@ def test_variance_line_scoring_counts_misses_and_extras() -> None:
     assert s["missed"] == ["A:2"] and s["extra"] == ["A:1", "B:3"]
     perfect = score_variance_lines(expected, {"A": {"diffs": [{"line_id": "2"}]}})
     assert perfect["recall"] == 1.0 and perfect["precision"] == 1.0
+
+
+def test_eval_reports_ai_output_checks() -> None:
+    rep = run_eval(FIXTURES, None, None)
+    ai = rep["ai_outputs"]
+    assert ai["exceptions"] == 7 and len(ai["per_exception"]) == 7
+    # Recordings come from a model (claude-code-cli), so every explanation counts as AI-generated.
+    assert ai["ai_generated"] == 7 and ai["models"]

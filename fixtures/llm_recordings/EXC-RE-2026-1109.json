@@ -1,7 +1,9 @@
 {
   "exception_id": "EXC-RE-2026-1109",
-  "model": "recorded (offline demo)",
-  "explanation_de": "Der Rechnungsbetrag brutto entspricht nicht der Summe aus Nettobetrag und Umsatzsteuer (Regel BR-CO-15); er ist um 5,00 EUR zu hoch. Bitte eine korrigierte Rechnung anfordern.",
-  "draft_subject": "Korrektur Rechnung RE-2026-1109: Bruttobetrag",
-  "draft_body": "Sehr geehrte/r [NAME_1],\n\nIhre Rechnung RE-2026-1109 weist einen Bruttobetrag aus, der nicht der Summe aus Netto und Umsatzsteuer entspricht (Differenz 5,00 EUR, Regel BR-CO-15). Bitte senden Sie uns eine korrigierte E-Rechnung.\n\nMit freundlichen Grüßen\nKreditorenbuchhaltung"
+  "model": "claude-sonnet-5-5",
+  "source": "claude-code-cli",
+  "recorded_at": "2026-12-01",
+  "explanation_de": "Bei der Rechnung RE-2026-1109 der Rheinsicht Logistik GmbH stimmt der Bruttobetrag nicht mit der Summe aus Netto und Umsatzsteuer überein (Regel BR-CO-15). Angegeben sind 445,30, die Berechnung ergibt aber 440,30, also eine Differenz von 5,00. Es gibt keine Abweichungen zur Bestellung PO-4509. Die Rechnung sollte vom Lieferanten korrigiert werden, bevor sie gebucht und bezahlt wird.",
+  "draft_subject": "Rechnung RE-2026-1109: Bitte um Korrektur des Bruttobetrags",
+  "draft_body": "Sehr geehrte Damen und Herren,\n\nbei der Prüfung Ihrer Rechnung RE-2026-1109 zur Bestellung PO-4509 (Position 1: Frachtpauschale Leipzig) ist uns eine Abweichung aufgefallen: Der angegebene Bruttobetrag (BT-112) beträgt 445,30, die Summe aus Nettobetrag und Umsatzsteuer ergibt jedoch 440,30.\n\nBitte prüfen Sie die Beträge und senden Sie uns eine korrigierte Rechnung, in der Netto, Umsatzsteuer und Brutto übereinstimmen.\n\nBei Rückfragen wenden Sie sich gern an uns. Vielen Dank für Ihre Unterstützung.\n\nFreundliche Grüße\nIhre Kreditorenbuchhaltung\n\nAnsprechpartner beim Lieferanten: [NAME_1], [EMAIL_1], [PHONE_1]"
 }

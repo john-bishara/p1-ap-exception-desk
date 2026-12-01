@@ -1,0 +1,9 @@
+{
+  "exception_id": "EXC-RE-HO-2026-003",
+  "model": "claude-sonnet-5-5",
+  "source": "claude-code-cli",
+  "recorded_at": "2026-12-01",
+  "explanation_de": "Bei der Rechnung RE-HO-2026-003 stimmt der Bruttobetrag nicht mit der Summe aus Netto und Umsatzsteuer überein (Regel BR-CO-15). Angegeben ist ein Brutto von 389,65, die Rechnung ergibt aber rechnerisch 398,65. Vermutlich liegt ein Zahlendreher vor. Abweichungen zur Bestellung 4500017003 gibt es nicht. Die Rechnung sollte nicht gebucht werden, bis der Lieferant eine korrigierte Fassung geschickt hat.",
+  "draft_subject": "Rechnung RE-HO-2026-003 (Bestellung 4500017003): Bitte um Korrektur des Bruttobetrags",
+  "draft_body": "Sehr geehrte Damen und Herren,\n\nbei der Prüfung Ihrer Rechnung RE-HO-2026-003 zur Bestellung 4500017003 ist uns eine Unstimmigkeit aufgefallen: Der ausgewiesene Bruttobetrag (BT-112) beträgt 389,65. Die Summe aus Nettobetrag und Umsatzsteuer ergibt jedoch 398,65 (Regel BR-CO-15).\n\nBitte prüfen Sie die Beträge und senden Sie uns eine korrigierte Rechnung bzw. eine Gutschrift mit anschließender Neuberechnung zu. Sobald uns die korrigierte Rechnung vorliegt, setzen wir die Bearbeitung umgehend fort.\n\nBei Rückfragen wenden Sie sich gern an uns.\n\nVielen Dank und freundliche Grüße\nIhre Kreditorenbuchhaltung"
+}

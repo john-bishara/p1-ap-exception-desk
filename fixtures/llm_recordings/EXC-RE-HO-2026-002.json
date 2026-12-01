@@ -1,0 +1,9 @@
+{
+  "exception_id": "EXC-RE-HO-2026-002",
+  "model": "claude-sonnet-5-5",
+  "source": "claude-code-cli",
+  "recorded_at": "2026-12-01",
+  "explanation_de": "Bei Rechnung RE-HO-2026-002 (Bestellung 4500017002) weicht der Preis von Position 2 (Nitril-Einmalhandschuhe Gr. M, FL-NIT-M-1000) ab. Bestellt waren 100,00, berechnet wurden 102,10, das sind 2,10 % mehr. Die erlaubte Toleranz liegt bei ±2 %, die Abweichung liegt also knapp darüber. Regelverstöße gibt es keine. Die Rechnung sollte beim Lieferanten korrigiert werden, bevor sie freigegeben wird.",
+  "draft_subject": "Rechnung RE-HO-2026-002 zu Bestellung 4500017002 – Preisabweichung Position 2",
+  "draft_body": "Sehr geehrte Damen und Herren,\n\nbei der Prüfung Ihrer Rechnung RE-HO-2026-002 zu unserer Bestellung 4500017002 ist uns bei Position 2 (FL-NIT-M-1000, Nitril-Einmalhandschuhe Gr. M, Karton à 10 x 100 Stück) eine Preisabweichung aufgefallen.\n\nLaut Bestellung war ein Preis von 100,00 vereinbart, in Ihrer Rechnung wurden 102,10 berechnet. Das entspricht einer Abweichung von 2,10 %. Unsere zulässige Toleranz beträgt ±2 %.\n\nBitte prüfen Sie den Preis und senden Sie uns eine korrigierte Rechnung oder eine Gutschrift über die Differenz. Falls der abweichende Preis auf einer Preisvereinbarung beruht, teilen Sie uns dies bitte mit und senden uns einen entsprechenden Nachweis.\n\nBei Rückfragen erreichen Sie uns gern. Vielen Dank für Ihre Unterstützung.\n\nMit freundlichen Grüßen\nKreditorenbuchhaltung\n\nz. Hd. [NAME_1]"
+}

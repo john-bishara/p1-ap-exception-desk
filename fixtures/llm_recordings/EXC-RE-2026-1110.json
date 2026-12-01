@@ -1,7 +1,9 @@
 {
   "exception_id": "EXC-RE-2026-1110",
-  "model": "recorded (offline demo)",
-  "explanation_de": "Die Käuferreferenz (Leitweg-ID bzw. Buyer Reference, BT-10) fehlt. In einer XRechnung ist sie Pflicht (Regel BR-DE-15). Ohne Referenz kann die Rechnung nicht zugeordnet werden.",
-  "draft_subject": "Rückfrage Rechnung RE-2026-1110: fehlende Käuferreferenz",
-  "draft_body": "Sehr geehrte/r [NAME_1],\n\nin Ihrer Rechnung RE-2026-1110 fehlt die Käuferreferenz (BT-10), die für XRechnungen verpflichtend ist. Bitte stellen Sie die Rechnung mit unserer Referenz 04011000-12345-34 erneut aus.\n\nMit freundlichen Grüßen\nKreditorenbuchhaltung"
+  "model": "claude-sonnet-5-5",
+  "source": "claude-code-cli",
+  "recorded_at": "2026-12-01",
+  "explanation_de": "Die Rechnung RE-2026-1110 der Kranichsee IT-Service GmbH verstößt gegen die Regel BR-DE-15: Die Käuferreferenz bzw. Leitweg-ID (BT-10) fehlt. Es gibt keine Abweichungen zur Bestellung PO-4510. Der Lieferant sollte die Rechnung mit der korrekten Käuferreferenz neu ausstellen oder korrigieren.",
+  "draft_subject": "Rechnung RE-2026-1110: Fehlende Käuferreferenz (Leitweg-ID) – Bitte um korrigierte Rechnung",
+  "draft_body": "Guten Tag [NAME_1],\n\nvielen Dank für Ihre Rechnung RE-2026-1110 zur Bestellung PO-4510 (Position 1: Notebook-Einrichtung).\n\nBei der Prüfung haben wir festgestellt, dass in der Rechnung die Käuferreferenz bzw. Leitweg-ID (BT-10) fehlt. Diese Angabe ist nach der Regel BR-DE-15 für die Verarbeitung der elektronischen Rechnung erforderlich.\n\nBitte senden Sie uns eine korrigierte Rechnung mit der vollständigen Käuferreferenz (Leitweg-ID) zu. Die Bestelldaten selbst stimmen mit unseren Unterlagen überein, weitere Änderungen sind daher nicht nötig.\n\nBei Rückfragen erreichen Sie uns gerne jederzeit.\n\nVielen Dank und freundliche Grüße\nIhre Kreditorenbuchhaltung"
 }

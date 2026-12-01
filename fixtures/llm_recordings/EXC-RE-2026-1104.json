@@ -1,7 +1,9 @@
 {
   "exception_id": "EXC-RE-2026-1104",
-  "model": "recorded (offline demo)",
-  "explanation_de": "Die angegebene IBAN des Zahlungsempfängers besteht die Prüfziffernkontrolle nicht (Regel BR-DE-19). Eine Zahlung an diese Bankverbindung ist nicht möglich bzw. riskant. Bitte die Bankverbindung beim Lieferanten über einen bekannten Kontaktweg bestätigen lassen.",
-  "draft_subject": "Rückfrage Rechnung RE-2026-1104: Bankverbindung",
-  "draft_body": "Sehr geehrte/r [NAME_1],\n\ndie in Ihrer Rechnung RE-2026-1104 angegebene IBAN ([IBAN_1]) ist laut Prüfziffer ungültig. Bitte bestätigen Sie uns Ihre Bankverbindung und senden Sie eine korrigierte Rechnung.\n\nMit freundlichen Grüßen\nKreditorenbuchhaltung"
+  "model": "claude-sonnet-5-5",
+  "source": "claude-code-cli",
+  "recorded_at": "2026-12-01",
+  "explanation_de": "Die Rechnung RE-2026-1104 von Gipfelwerk Maschinenteile GmbH hat die Prüfregel BR-DE-19 verletzt: Die angegebene IBAN des Zahlungsempfängers ist ungültig, da die Prüfziffer nicht stimmt. Es gibt keine Abweichungen zur Bestellung PO-4504. Bitte die Zahlung nicht freigeben, bis der Lieferant eine korrigierte Rechnung mit gültiger IBAN geschickt hat. Die neue IBAN sollte vor der Zahlung zusätzlich telefonisch über einen bekannten Kontakt bestätigt werden.",
+  "draft_subject": "Rechnung RE-2026-1104 (Bestellung PO-4504): Ungültige IBAN – Bitte um korrigierte Rechnung",
+  "draft_body": "Sehr geehrte(r) [NAME_1],\n\nvielen Dank für Ihre Rechnung RE-2026-1104 zur Bestellung PO-4504 (Position 1: Rillenkugellager 6204, Position 2: Antriebswelle 20 mm).\n\nBei der Prüfung der Rechnung haben wir festgestellt, dass die angegebene IBAN des Zahlungsempfängers ([IBAN_1]) ungültig ist. Die Prüfziffer stimmt nicht (Regel BR-DE-19). Leider können wir die Rechnung deshalb nicht zur Zahlung freigeben.\n\nBitte senden Sie uns eine korrigierte Rechnung mit der richtigen IBAN. Zur Sicherheit bitten wir Sie, die Bankverbindung zusätzlich schriftlich auf Ihrem Firmenbriefkopf zu bestätigen. Inhaltlich gibt es zur Bestellung keine Beanstandungen.\n\nBei Rückfragen erreichen Sie uns gerne per E-Mail oder telefonisch.\n\nVielen Dank für Ihre Unterstützung.\n\nMit freundlichen Grüßen\nKreditorenbuchhaltung"
 }

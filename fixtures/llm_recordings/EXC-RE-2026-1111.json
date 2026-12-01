@@ -1,7 +1,9 @@
 {
   "exception_id": "EXC-RE-2026-1111",
-  "model": "recorded (offline demo)",
-  "explanation_de": "Position 1 (Rillenkugellager 6204) wurde mit 60 Stück berechnet, bestellt wurden 50 Stück. Die Mengentoleranz beträgt 0 Einheiten. Die Rechnung bleibt angehalten, bis die Mehrmenge geklärt ist.",
-  "draft_subject": "Rückfrage Rechnung RE-2026-1111: Mengenabweichung Position 1",
-  "draft_body": "Sehr geehrte/r [NAME_1],\n\nin Ihrer Rechnung RE-2026-1111 berechnen Sie für Position 1 (Rillenkugellager 6204) 60 Stück, unsere Bestellung PO-4511 umfasst 50 Stück. Bitte prüfen Sie die Liefermenge und senden Sie ggf. eine Gutschrift oder korrigierte Rechnung.\n\nMit freundlichen Grüßen\nKreditorenbuchhaltung"
+  "model": "claude-sonnet-5-5",
+  "source": "claude-code-cli",
+  "recorded_at": "2026-12-01",
+  "explanation_de": "Bei Rechnung RE-2026-1111 zur Bestellung PO-4511 weicht die Menge in Position 1 (Rillenkugellager 6204, GW-LAG-6204) ab. Bestellt wurden 50 Stück, berechnet wurden 60. Das sind 20 % mehr, die Toleranz liegt bei 0 Einheiten. Es gibt keine Regelverstöße, die Rechnung sollte aber erst nach Klärung oder Korrektur durch den Lieferanten freigegeben werden.",
+  "draft_subject": "Rechnung RE-2026-1111 zu Bestellung PO-4511: Mengenabweichung in Position 1",
+  "draft_body": "Sehr geehrte(r) [NAME_1],\n\nvielen Dank für Ihre Rechnung RE-2026-1111 zur Bestellung PO-4511.\n\nBei der Prüfung ist uns in Position 1 (GW-LAG-6204, Rillenkugellager 6204) eine Abweichung aufgefallen: Laut Bestellung haben wir 50 Stück bestellt, in der Rechnung sind jedoch 60 Stück berechnet. Position 2 (GW-DIC-35, Wellendichtring 35 mm) ist unauffällig.\n\nBitte prüfen Sie den Sachverhalt und senden Sie uns eine korrigierte Rechnung bzw. eine Gutschrift über die Differenzmenge von 10 Stück. Sollte tatsächlich eine Mehrlieferung mit uns abgestimmt worden sein, teilen Sie uns bitte den entsprechenden Nachweis mit.\n\nBei Rückfragen erreichen Sie uns gern jederzeit.\n\nMit freundlichen Grüßen\nKreditorenbuchhaltung"
 }

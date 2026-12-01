@@ -64,6 +64,42 @@ def score_variance_lines(
     }
 
 
+def ai_output_checks(exceptions: list[dict[str, Any]]) -> dict[str, Any]:
+    """Cheap, deterministic checks of the recorded AI text (heuristics, not a quality score).
+
+    - ai_generated: the text comes from a model recording, not a template;
+    - names_invoice: the draft names the invoice number;
+    - names_findings: explanation or draft names every failing rule ID, and the line number of every
+      line-level PO variance ("Position N" / "Pos. N").
+    """
+    rows = []
+    for e in exceptions:
+        text = f"{e['explanation_de']}\n{(e.get('draft') or {}).get('subject', '')}\n{(e.get('draft') or {}).get('body', '')}"
+        draft = f"{(e.get('draft') or {}).get('subject', '')}\n{(e.get('draft') or {}).get('body', '')}"
+        needles = [f["rule_id"] for f in e["failures"]]
+        lines = sorted({str(d["line_id"]) for d in e["diffs"] if str(d["line_id"]).isdigit()})
+        ok_lines = all(f"Position {n}" in text or f"Pos. {n}" in text for n in lines)
+        rows.append(
+            {
+                "exception_id": e["id"],
+                "ai_generated": e["ai_generated"],
+                "model": e.get("ai_model"),
+                "names_invoice": e["invoice_id"] in draft,
+                "names_findings": all(n in text for n in needles) and ok_lines,
+            }
+        )
+    n = len(rows)
+    return {
+        "note": "heuristic string checks on the recorded AI text, not a quality score",
+        "exceptions": n,
+        "ai_generated": sum(r["ai_generated"] for r in rows),
+        "models": sorted({str(r["model"]) for r in rows if r["model"]}),
+        "names_invoice": sum(r["names_invoice"] for r in rows),
+        "names_findings": sum(r["names_findings"] for r in rows),
+        "per_exception": rows,
+    }
+
+
 def official_samples(kosit_dir: Path) -> dict[str, Any]:
     files = sorted(kosit_dir.glob("*-INVOICE_*.xml"))
     with_errors: dict[str, list[str]] = {}
@@ -97,6 +133,7 @@ def run_eval(batch_dir: Path, kosit_dir: Path | None, out_path: Path | None) -> 
         s.outbox_dir = Path(tmp) / "outbox"
         desk = Desk(s)
         result = desk.ingest_dir(batch_dir, "eval")
+        exceptions = desk.exceptions()
         desk.store.db.close()
     got = {r["invoice_id"]: r for r in result["invoices"]}
     pairs = [(exp["label"], got.get(iid, {}).get("label", "missing")) for iid, exp in expected.items()]
@@ -106,7 +143,8 @@ def run_eval(batch_dir: Path, kosit_dir: Path | None, out_path: Path | None) -> 
     ]
     report: dict[str, Any] = {
         "label": HONESTY,
-        "mode": "offline (recorded AI outputs; classification is deterministic, no LLM involved)",
+        "mode": "offline: classification is deterministic (no LLM); explanations/drafts come from "
+        "fixtures/llm_recordings (recorded once with the Claude Code CLI, see ai_outputs)",
         "generated_at": datetime.now(UTC).isoformat(timespec="seconds"),
         "batch": str(batch_dir.relative_to(REPO_ROOT))
         if batch_dir.is_relative_to(REPO_ROOT)
@@ -123,6 +161,7 @@ def run_eval(batch_dir: Path, kosit_dir: Path | None, out_path: Path | None) -> 
             "rules_implemented": len(RULES),
         },
         "variance_lines": score_variance_lines(expected, got),
+        "ai_outputs": ai_output_checks(exceptions),
         "per_invoice": {
             iid: {"expected": exp["label"], "predicted": got.get(iid, {}).get("label", "missing")}
             for iid, exp in expected.items()
@@ -140,7 +179,8 @@ def main() -> int:
     fx = REPO_ROOT / "fixtures"
     rep = run_eval(fx / "heldout", fx / "kosit" / "standard", REPO_ROOT / "docs" / "eval" / "baseline.json")
     keys = ("label", "accuracy", "per_class", "rule_coverage", "variance_lines")
-    print(json.dumps({k: rep[k] for k in keys}, indent=2))
+    ai = {k: v for k, v in rep["ai_outputs"].items() if k != "per_exception"}
+    print(json.dumps({k: rep[k] for k in keys} | {"ai_outputs": ai}, indent=2, ensure_ascii=False))
     print("official-sample false-error rate:", rep["official_samples"]["false_error_rate"])
     return 0
 

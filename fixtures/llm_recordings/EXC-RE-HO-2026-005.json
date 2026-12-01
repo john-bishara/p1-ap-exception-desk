@@ -1,0 +1,9 @@
+{
+  "exception_id": "EXC-RE-HO-2026-005",
+  "model": "claude-sonnet-5-5",
+  "source": "claude-code-cli",
+  "recorded_at": "2026-12-01",
+  "explanation_de": "Bei der Rechnung RE-HO-2026-005 (Bestellung 4500017005) weicht die Menge in Position 2 (Haftnotizen 76 x 76 mm gelb, NB-HN-7676-GE) von der Bestellung ab. Bestellt wurden 20 Packungen, berechnet wurden 24. Das sind 20 % mehr, und es gilt keine Mengentoleranz. Regelverstöße gibt es keine. Die Rechnung sollte korrigiert werden, oder die Mehrmenge muss belegt werden.",
+  "draft_subject": "Rechnung RE-HO-2026-005 – Mengenabweichung in Position 2 (Bestellung 4500017005)",
+  "draft_body": "Sehr geehrte(r) [NAME_1],\n\nvielen Dank für Ihre Rechnung RE-HO-2026-005 zur Bestellung 4500017005.\n\nBei der Prüfung ist uns in Position 2 (NB-HN-7676-GE, Haftnotizen 76 x 76 mm gelb, Pack à 12 Blöcke) eine Abweichung aufgefallen: Laut Bestellung haben wir 20 Packungen bestellt, in der Rechnung sind jedoch 24 Packungen berechnet.\n\nBitte senden Sie uns eine korrigierte Rechnung mit der bestellten Menge von 20 Packungen. Falls tatsächlich 24 Packungen geliefert wurden und die Mehrmenge vereinbart war, senden Sie uns bitte einen entsprechenden Nachweis, zum Beispiel den Lieferschein oder die Bestätigung der Änderung.\n\nFür Rückfragen erreichen Sie uns gern per E-Mail oder telefonisch.\n\nVielen Dank für Ihre Unterstützung.\n\nMit freundlichen Grüßen\nIhre Kreditorenbuchhaltung"
+}
