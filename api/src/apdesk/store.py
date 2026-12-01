@@ -17,7 +17,7 @@ CREATE TABLE IF NOT EXISTS invoices (
 );
 CREATE TABLE IF NOT EXISTS exceptions (
   id TEXT PRIMARY KEY, invoice_id TEXT NOT NULL, explanation_de TEXT NOT NULL,
-  redaction_preview TEXT NOT NULL, ai_source TEXT NOT NULL
+  redaction_preview TEXT NOT NULL, ai_source TEXT NOT NULL, retired INTEGER NOT NULL DEFAULT 0
 );
 CREATE TABLE IF NOT EXISTS drafts (
   id TEXT PRIMARY KEY, exception_id TEXT NOT NULL, status TEXT NOT NULL, recipient TEXT,
@@ -44,6 +44,10 @@ class Store:
         cols = {r["name"] for r in self.db.execute("PRAGMA table_info(tokens)").fetchall()}
         if "fingerprint" not in cols:  # databases created before tokens were bound to content
             self.db.execute("ALTER TABLE tokens ADD COLUMN fingerprint TEXT NOT NULL DEFAULT ''")
+            self.db.commit()
+        cols = {r["name"] for r in self.db.execute("PRAGMA table_info(exceptions)").fetchall()}
+        if "retired" not in cols:  # databases created before exceptions could be retired on re-ingest
+            self.db.execute("ALTER TABLE exceptions ADD COLUMN retired INTEGER NOT NULL DEFAULT 0")
             self.db.commit()
 
     def execute(self, sql: str, params: tuple[Any, ...] = ()) -> sqlite3.Cursor:

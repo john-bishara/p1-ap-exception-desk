@@ -202,8 +202,8 @@ class Desk:
             else:
                 self.store.execute("DELETE FROM drafts WHERE id = ?", (d["id"],))
         self.store.execute(
-            "UPDATE exceptions SET id = id || ?, invoice_id = invoice_id || ? WHERE invoice_id = ?",
-            (suffix, suffix, iid),
+            "UPDATE exceptions SET id = id || ?, retired = 1 WHERE invoice_id = ? AND retired = 0",
+            (suffix, iid),
         )
 
     @staticmethod
@@ -348,7 +348,8 @@ class Desk:
         }
 
     def exceptions(self) -> list[dict[str, Any]]:
-        return [self.exception(r["id"]) for r in self.store.all("SELECT id FROM exceptions ORDER BY id")]
+        rows = self.store.all("SELECT id FROM exceptions WHERE retired = 0 ORDER BY id")
+        return [self.exception(r["id"]) for r in rows]
 
     def exception(self, exc_id: str) -> dict[str, Any]:
         e = self.store.one("SELECT * FROM exceptions WHERE id = ?", (exc_id,))

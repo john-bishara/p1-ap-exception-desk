@@ -84,3 +84,21 @@ def test_prompt_facts_hold_only_desk_controlled_values(ingested: TestClient) -> 
     prev = ingested.get("/api/exceptions/EXC-RE-2026-1105").json()["redaction_preview"]
     head = prev.split("<rechnungsdaten>")[0]
     assert "price" in head and "13.65" not in head  # numbers echoed from the invoice live inside the block
+
+
+def test_exception_list_survives_reingest_of_changed_invoice(settings: Settings, tmp_path: Path) -> None:
+    settings.fixtures_dir = _fx(tmp_path)
+    with TestClient(create_app(settings)) as c:
+        c.post("/api/invoices/ingest", json={"batch": "demo"})
+        t = token(c, "approve_draft", "DR-RE-2026-1109")
+        assert (
+            c.post("/api/drafts/DR-RE-2026-1109/approve", headers={"X-Approval-Token": t}).status_code == 200
+        )
+        f = settings.fixtures_dir / "invoices" / "RE-2026-1109.xml"
+        f.write_text(f.read_text(encoding="utf-8").replace("Leipzig", "Halle"), encoding="utf-8")
+        c.post("/api/invoices/ingest", json={"batch": "demo"})
+        r = c.get("/api/exceptions")
+        assert r.status_code == 200 and len(r.json()) == 7
+        fresh = c.get("/api/exceptions/EXC-RE-2026-1109").json()
+        assert fresh["draft"]["status"] == "draft"  # new AI output for the new content
+        assert len(c.get("/api/outbox").json()) == 1  # the earlier approved draft stays in the history
