@@ -60,6 +60,11 @@ const json = (method: string, body: unknown): RequestInit => ({
   body: JSON.stringify(body),
 });
 
+const withApproval = (token: string): RequestInit => ({
+  method: "POST",
+  headers: { "x-approval-token": token },
+});
+
 export const api = {
   health: () => call<{ status: string; mode: "offline" | "live" }>("/api/health"),
   ingest: () => call<{ counts: Record<string, number> }>("/api/invoices/ingest", json("POST", { batch: "demo" })),
@@ -74,18 +79,15 @@ export const api = {
   },
   async approve(id: string) {
     const t = await api.token("approve_draft", id);
-    return call<Draft>(`/api/drafts/${encodeURIComponent(id)}/approve`, { method: "POST", headers: { "x-approval-token": t } });
+    return call<Draft>(`/api/drafts/${encodeURIComponent(id)}/approve`, withApproval(t));
   },
   async reject(id: string) {
     const t = await api.token("reject_draft", id);
-    return call<Draft>(`/api/drafts/${encodeURIComponent(id)}/reject`, { method: "POST", headers: { "x-approval-token": t } });
+    return call<Draft>(`/api/drafts/${encodeURIComponent(id)}/reject`, withApproval(t));
   },
   async release(invoiceId: string) {
     const t = await api.token("release_invoice", invoiceId);
-    return call<Invoice>(`/api/invoices/${encodeURIComponent(invoiceId)}/release`, {
-      method: "POST",
-      headers: { "x-approval-token": t },
-    });
+    return call<Invoice>(`/api/invoices/${encodeURIComponent(invoiceId)}/release`, withApproval(t));
   },
   async exportExtf(month: string): Promise<{ filename: string; text: string; lines: number; blob: Blob }> {
     const t = await api.token("export_extf", month);

@@ -30,8 +30,10 @@ class Redactor:
         # longest first so full names win over single tokens
         names = {n.strip() for n in person_names if n and n.strip()}
         self.person_names = sorted(names, key=len, reverse=True)
-        self.literals = {k: sorted({v for v in vs if v and len(v) >= 5}, key=len, reverse=True)
-                         for k, vs in (literals or {}).items()}
+        self.literals = {
+            kind: sorted({v for v in values if v and len(v) >= 5}, key=len, reverse=True)
+            for kind, values in (literals or {}).items()
+        }
 
     def redact(self, text: str) -> Redaction:
         mapping: dict[str, str] = {}
@@ -56,12 +58,14 @@ class Redactor:
         out = IBAN_RE.sub(lambda m: token("IBAN", m.group(0)), out)
         out = PHONE_RE.sub(lambda m: token("PHONE", m.group(0)), out)
         for name in self.person_names:
-            ph = token("NAME", name) if name in out else None
-            if ph:
-                out = out.replace(name, ph)
+            if name in out:
+                out = out.replace(name, token("NAME", name))
             for part in name.split():
-                if len(part) >= 3 and re.search(rf"\b{re.escape(part)}\b", out):
-                    out = re.sub(rf"\b{re.escape(part)}\b", token("NAME", name), out)
+                if len(part) < 3:
+                    continue
+                part_re = re.compile(rf"\b{re.escape(part)}\b")
+                if part_re.search(out):
+                    out = part_re.sub(token("NAME", name), out)
         return Redaction(text=out, mapping=mapping)
 
 

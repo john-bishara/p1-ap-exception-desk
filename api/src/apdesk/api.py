@@ -2,12 +2,11 @@
 
 from __future__ import annotations
 
+import hmac
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from functools import wraps
 from typing import Any, Literal, ParamSpec, TypeVar
-
-import hmac
 
 from fastapi import FastAPI, Header, HTTPException, Query, Request
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
@@ -17,6 +16,7 @@ from pydantic import BaseModel, Field
 from apdesk.approval import ACTIONS, TokenError
 from apdesk.config import Settings
 from apdesk.desk import Conflict, Desk, NotFound, valid_id
+from apdesk.export.extf import NOTE
 
 P = ParamSpec("P")
 R = TypeVar("R")
@@ -151,18 +151,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.post("/api/approval-tokens")
     @_errors
-    def issue_token(
-        body: TokenBody, x_desk_ui_secret: str | None = Header(default=None)
-    ) -> dict[str, Any]:
+    def issue_token(body: TokenBody, x_desk_ui_secret: str | None = Header(default=None)) -> dict[str, Any]:
+        d = desk()
         # Only the UI proxy holds this per-install secret and adds it for same-origin browser clicks.
         # MCP clients, n8n and other API callers cannot mint approval tokens.
-        if not x_desk_ui_secret or not hmac.compare_digest(x_desk_ui_secret, desk().ui_secret):
-            desk().store.audit("token_issue_denied", body.action, body.target_id, "missing/invalid UI secret")
+        if not x_desk_ui_secret or not hmac.compare_digest(x_desk_ui_secret, d.ui_secret):
+            d.store.audit("token_issue_denied", body.action, body.target_id, "missing/invalid UI secret")
             raise HTTPException(403, "approval tokens are issued only to the desk UI")
         if body.action not in ACTIONS:
             raise ValueError("unknown action")
         _check_id(body.target_id)
-        return {"token": desk().approvals.issue(body.action, body.target_id), "ttl_s": s.token_ttl_s}
+        return {"token": d.approvals.issue(body.action, body.target_id), "ttl_s": s.token_ttl_s}
 
     @app.post("/api/drafts/{draft_id}/approve")
     @_errors
@@ -194,7 +193,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             headers={
                 "Content-Disposition": f'attachment; filename="{name}"',
                 "X-Booking-Lines": str(n),
-                "X-Format-Note": "follows DATEV's published format; not DATEV-certified",
+                "X-Format-Note": NOTE,
             },
         )
 

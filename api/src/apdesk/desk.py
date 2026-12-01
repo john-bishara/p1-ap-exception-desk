@@ -73,7 +73,7 @@ class Desk:
     def batch_dir(self, batch: str) -> Path:
         if batch not in BATCHES:
             raise ValueError("unknown batch")
-        return self.s.fixtures_dir / BATCHES[batch] if BATCHES[batch] else self.s.fixtures_dir
+        return self.s.fixtures_dir / BATCHES[batch]  # "" keeps the fixtures root itself
 
     def ingest(self, batch: str) -> dict[str, Any]:
         return self.ingest_dir(self.batch_dir(batch), batch)
@@ -93,7 +93,9 @@ class Desk:
                 continue
             iid = inv.invoice_id or f.stem
             if not valid_id(iid):
-                errors.append({"file": f.name, "error": "invoice number not usable as an id (A-Z, 0-9, . _ -)"})
+                errors.append(
+                    {"file": f.name, "error": "invoice number not usable as an id (A-Z, 0-9, . _ -)"}
+                )
                 continue
             failures = validate(inv)
             diffs = [] if failures else match(inv, pos, self.s.price_tolerance_pct, self.s.qty_tolerance)
@@ -141,9 +143,10 @@ class Desk:
                     "diffs": [x.model_dump(mode="json") for x in diffs],
                 }
             )
-        counts = {"total": len(results)}
-        for lab in ("clean", "validation_error", "po_variance"):
-            counts[lab] = sum(1 for r in results if r["label"] == lab)
+        labels = ("clean", "validation_error", "po_variance")
+        counts = {"total": len(results)} | {
+            lab: sum(1 for r in results if r["label"] == lab) for lab in labels
+        }
         self.store.audit("ingest", None, batch, Store.dumps({**counts, "file_errors": len(errors)}))
         return {"batch": batch, "counts": counts, "invoices": results, "file_errors": errors}
 
@@ -252,8 +255,7 @@ class Desk:
             f"Hinweis: {esc(inv.note)}",
             *(f"Position {esc(ln.line_id)} ({esc(ln.item_id)}): {esc(ln.description)}" for ln in inv.lines),
         ]
-        nl = chr(10)
-        return nl.join(facts) + nl + "<rechnungsdaten>" + nl + nl.join(data) + nl + "</rechnungsdaten>"
+        return "\n".join([*facts, "<rechnungsdaten>", *data, "</rechnungsdaten>"])
 
     # ------------------------------------------------------------ reads
     def invoices(self) -> list[dict[str, Any]]:
@@ -410,7 +412,9 @@ class Desk:
     def export_extf(self, month: str, token: str | None) -> tuple[str, bytes, int]:
         parse_month(month)
         self.approvals.consume(token, "export_extf", month)
-        rows = self.store.all("SELECT * FROM invoices WHERE label = 'clean' OR (released = 1 AND label = 'po_variance')")
+        rows = self.store.all(
+            "SELECT * FROM invoices WHERE label = 'clean' OR (released = 1 AND label = 'po_variance')"
+        )
         items = [(Invoice.model_validate_json(r["invoice_json"]), r["supplier_id"]) for r in rows]
         client = load_client_config(self.s.config_dir / "extf.toml")
         kont = load_kontierung(self.s.config_dir / "kontierung.csv")

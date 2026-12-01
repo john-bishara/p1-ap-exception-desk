@@ -50,12 +50,12 @@ class Kontierung:
 
 def load_kontierung(path: Path) -> dict[str, Kontierung]:
     rows = [ln for ln in path.read_text(encoding="utf-8").splitlines() if ln and not ln.startswith("#")]
-    out: dict[str, Kontierung] = {}
-    for r in csv.DictReader(rows):
-        out[r["supplier_id"]] = Kontierung(
+    return {
+        r["supplier_id"]: Kontierung(
             r["kreditor_konto"], r["gegenkonto"], r["bu_schluessel"], r["buchungstext_prefix"]
         )
-    return out
+        for r in csv.DictReader(rows)
+    }
 
 
 def load_client_config(path: Path) -> dict[str, object]:
@@ -79,6 +79,7 @@ def build_extf(
     """Return (filename, cp1252 bytes, number of booking lines) for the invoices of `month`."""
     year, mon = parse_month(month)
     last = calendar.monthrange(year, mon)[1]
+    yyyymm = f"{year}{mon:02d}"
     now = now or datetime.now()
     ts = now.strftime("%Y%m%d%H%M%S") + f"{now.microsecond // 1000:03d}"
     header = [
@@ -96,8 +97,8 @@ def build_extf(
         str(client["mandantennummer"]),
         str(client["wj_beginn"]),
         str(client["sachkontenlaenge"]),
-        f"{year}{mon:02d}01",
-        f"{year}{mon:02d}{last:02d}",
+        f"{yyyymm}01",
+        f"{yyyymm}{last:02d}",
         _q(f"Eingangsrechnungen {mon:02d}/{year}"),
         _q(str(client.get("diktatkuerzel", ""))[:2]),
         "1",
@@ -138,5 +139,5 @@ def build_extf(
         lines.append(";".join(row))
         count += 1
     text = "\r\n".join(lines) + "\r\n"
-    name = f"EXTF_{year}{mon:02d}{ts}.csv"
+    name = f"EXTF_{yyyymm}{ts}.csv"
     return name, text.encode("cp1252", errors="replace"), count

@@ -41,9 +41,9 @@ Tags: `[S<n>]` = step, **R** = required, *O* = optional.
 - [x] [S5] R Compare code ↔ ARCHITECTURE.md; fix + log; commit `docs: architecture check before UI`
 
 ### Step 6: UI
-- [ ] [S6] R Next.js UI (frontend-design): mode badge, batch load + counts, exception detail (line diff, rule ID, KI-generiert explanation, redaction preview), draft edit + approve/reject, outbox list ("nothing was sent"), release variance, EXTF export with note, ROI panel (editable, estimates labelled)
-- [ ] [S6] R UI unit tests (ROI formula, proxy) in test-offline; lint + typecheck green
-- [ ] [S6] R code-simplifier pass; re-run tests; commit
+- [x] [S6] R Next.js UI (frontend-design): mode badge, batch load + counts, exception detail (line diff, rule ID, KI-generiert explanation, redaction preview), draft edit + approve/reject, outbox list ("nothing was sent"), release variance, EXTF export with note, ROI panel (editable, estimates labelled)
+- [x] [S6] R UI unit tests (ROI formula, proxy) in test-offline; lint + typecheck green
+- [x] [S6] R code-simplifier pass; re-run tests; commit
 - [ ] [S6] *O* Playwright e2e smoke test in CI
 - [ ] [S6] *O* Extra UI polish beyond the demo script
 

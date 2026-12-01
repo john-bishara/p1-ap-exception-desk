@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { api, type DeskException, type Invoice, type Label, type OutboxItem } from "@/lib/api";
+import { api, type DeskException, type Draft, type Invoice, type Label, type LineDiff, type OutboxItem } from "@/lib/api";
 import { ROI_DEFAULTS, formatEur, monthlySaving, type RoiInputs } from "@/lib/roi";
 
 const EXPORT_MONTH = "2026-11";
@@ -33,6 +33,18 @@ function AiTag() {
       KI-generiert
     </span>
   );
+}
+
+function diffKindText(kind: LineDiff["kind"]) {
+  if (kind === "price") return "Unit price";
+  if (kind === "quantity") return "Quantity";
+  return "Not on order";
+}
+
+function draftStatusText(status: Draft["status"]) {
+  if (status === "draft") return "draft, waiting for you";
+  if (status === "approved_for_send") return "approved, in outbox";
+  return "rejected";
 }
 
 function eur(v: string | null | undefined) {
@@ -262,7 +274,7 @@ export default function Desk() {
                         {current.diffs.map((d) => (
                           <tr key={`${d.line_id}-${d.kind}`} className="border-b border-rule">
                             <td className="py-1.5 pr-3">{d.line_id} <span className="text-ink-soft">{d.item_id}</span></td>
-                            <td className="py-1.5 pr-3">{d.kind === "price" ? "Unit price" : d.kind === "quantity" ? "Quantity" : "Not on order"}</td>
+                            <td className="py-1.5 pr-3">{diffKindText(d.kind)}</td>
                             <td className="py-1.5 pr-3 text-right">{d.kind === "price" ? eur(d.ordered) : d.ordered}</td>
                             <td className="py-1.5 pr-3 text-right font-bold text-stamp-red">{d.kind === "price" ? eur(d.invoiced) : d.invoiced}</td>
                             <td className="py-1.5 pr-3 text-right">{d.deviation_pct != null ? `${Number(d.deviation_pct).toLocaleString("de-DE", { minimumFractionDigits: 2 })} %` : "–"}</td>
@@ -319,7 +331,7 @@ export default function Desk() {
                       <div className="flex flex-wrap items-center gap-2">
                         <h4 className="font-bold">Draft to supplier</h4>
                         <AiTag />
-                        <span className="text-sm text-ink-soft">Status: {exc.draft.status === "draft" ? "draft, waiting for you" : exc.draft.status === "approved_for_send" ? "approved, in outbox" : "rejected"}</span>
+                        <span className="text-sm text-ink-soft">Status: {draftStatusText(exc.draft.status)}</span>
                       </div>
                       <p className="mt-1 text-sm text-ink-soft">To: {exc.draft.recipient ?? "add the recipient by hand"}<br />Subject: {exc.draft.subject}</p>
                       <label htmlFor="draft" className="sr-only">Draft text</label>
