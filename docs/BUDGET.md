@@ -13,12 +13,13 @@
 | Step 4 security fixes | 51 | ~150 | 0.00 |
 | Step 7 QA + README | 73 | ~225 | 0.00 |
 | Step 8 review fixes + final checks | 88 | ~300 | 0.00 |
+| Step 8 advisor fixes + re-walk + final verification | 100 | ~395 | 0.00 |
 
 ## Final figures
-- Elapsed: **88 min** of 270 (system clock, from plan approval 02:03:50 +0200).
-- Tool calls: **~300** of 500 (builder's own count, approximate).
+- Elapsed: **100 min** of 270 (system clock, from plan approval 02:03:50 +0200).
+- Tool calls: **~395** of 500 (builder's own count, approximate).
 - Live API spend: **USD 0.00** (no key). Live tests skipped; reason logged (D16).
-- Test runs: test-docker passed three times (7m53s, 2m45s, 2m47s; the last one after all fixes).
+- Test runs: test-docker passed four times (7m53s, 2m45s, 2m47s, and a final run after the advisor-driven fixes). Final verification: 172 pytest + 6 UI tests, ruff, mypy, eslint, tsc, eval, secret scan, all fresh.
 
 ## Definition of done (F3), checked 2026-12-01
 | Item | Status | Evidence |
