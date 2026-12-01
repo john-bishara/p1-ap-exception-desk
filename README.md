@@ -73,13 +73,13 @@ flowchart LR
     F[("fixtures: XML e-invoices, PDF text, purchase_orders.csv, suppliers.csv")] --> P["Parse UBL + CII (hardened lxml)"]
     P --> V["EN 16931 rules, BR-DE only for XRechnung (22 rule IDs)"]
     V --> M["PO match: price 2 pct per PO line, qty 0 incl. earlier invoices, unit, currency, line net"]
-    V --> S["Master data: supplier known, VAT ID, PO owner, IBAN; duplicate check"]
+    V --> S["Master data: supplier known, VAT ID, PO owner, IBAN, duplicate check"]
     M --> C{"classify"}
     S --> C
     C -->|"validation_error or po_variance"| R["Redact IBAN, email, phone, names"]
     R --> L[("request log")]
     R --> LLM["Recorded model output (offline), Claude API (live) or Claude Code CLI (local test)"]
-    LLM --> D["Explanation and draft (KI-generiert only if a model wrote it; status draft)"]
+    LLM --> D["Explanation and draft (KI-generiert only if a model wrote it, status draft)"]
     C -->|"clean"| X["EXTF-style export: one row per VAT group (config tables only)"]
     UI["Next.js UI :3001 with runtime proxy"] -->|"human click issues approval token"| API["FastAPI :8001"]
     API --> D

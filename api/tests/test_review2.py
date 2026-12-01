@@ -532,3 +532,10 @@ def test_fingerprint_test_vector_matches_the_ui() -> None:
         None, "Rückfrage", "Zeile 1\nZeile 2"
     )
     assert draft_fingerprint(None, "Rückfrage", "Zeile 1\nZeile 2") == FP_VECTOR
+
+
+def test_example_gegenkonten_are_not_automatic_accounts() -> None:
+    """A BU key on an SKR04 automatic account (Wareneingang 5300-5309 / 5400-5409) would book the tax twice."""
+    kont = load_kontierung(REPO_ROOT / "config" / "kontierung.csv")
+    for k in kont.values():
+        assert not (5300 <= int(k.gegenkonto) <= 5309 or 5400 <= int(k.gegenkonto) <= 5409), k

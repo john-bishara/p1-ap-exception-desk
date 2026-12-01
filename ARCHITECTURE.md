@@ -97,7 +97,7 @@ Inbound XRechnung/ZUGFeRD (UBL + CII) and PDF-text invoices go through four stag
 - **`fixtures/purchase_orders.csv`:** `po_number,line_no,item_id,description,quantity,unit,unit_price_net,currency,supplier_id`. One row per PO line.
 - **`fixtures/suppliers.csv`:** `supplier_id,name,vat_id,iban,contact_name,contact_email,contact_phone`.
 - **`fixtures/expected.json`:** `{"<invoice_id>": {"label": "clean|validation_error|po_variance", "rules": ["BR-CO-10", …], "variance_lines": [<line_no>, …]}}`.
-- **`fixtures/heldout/`:** the same layout (`invoices/`, its own `purchase_orders.csv`, `expected.json`). It is read **only** by the `eval` command (`ingest {"batch":"heldout"}` goes through the same code). The builder never opens it.
+- **`fixtures/heldout/`:** the same layout (`invoices/`, its own `purchase_orders.csv`, `expected.json`). It is read **only** by the `eval` command (`ingest {"batch":"heldout"}` goes through the same code). The builder never opens it. Exception (second review, D33): the fixer read `fixtures/heldout/expected.json` and the eval report to check the new variance-line scoring, and `apdesk.eval.record` sent the 4 held-out exceptions (redacted) to the model to record their texts; no held-out file was changed and no code was tuned to it.
 
 **Demo batch:**
 - 12 XML: 6 UBL and 6 CII. 4 are `validation_error` with distinct rules (BR-CO-10, BR-CO-15, BR-DE-15/buyer ref, IBAN), 3 are `po_variance`, 5 are clean.

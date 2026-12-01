@@ -78,7 +78,7 @@ def test_accounts_only_from_kontierung(ingested: TestClient) -> None:
     kontos = {r[6] for r in data}
     gegen = {r[7] for r in data}
     assert kontos <= {"70001", "70002", "70003", "70004", "70005", "70006", "70099"}
-    assert gegen <= {"5900", "6815", "5800", "5400", "6495", "6330", "6300"}
+    assert gegen <= {"5900", "6815", "5800", "5100", "6495", "6330", "6300"}
 
 
 def test_export_requires_token_and_valid_month(ingested: TestClient) -> None:
