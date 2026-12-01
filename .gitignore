@@ -15,5 +15,11 @@ ui/out/
 ui/test-results/
 ui/playwright-report/
 *.tsbuildinfo
-.claude/settings.local.json
+# Build logs and Claude Code project files are kept outside this repository (ARCHITECTURE.md D40)
+.claude/
+TASKS.md
+docs/STATE.md
+docs/RETRO.md
+docs/BUDGET.md
+docs/setup/
 .playwright-mcp/
