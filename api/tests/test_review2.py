@@ -12,6 +12,7 @@ from fastapi.testclient import TestClient
 
 from apdesk.config import Settings
 from apdesk.desk import Desk, valid_id
+from apdesk.llm import LlmOutput
 from apdesk.matching.po_match import PoLine, load_pos, match
 from apdesk.models import Invoice, InvoiceLine
 from apdesk.parsing import parse_invoice
@@ -322,3 +323,56 @@ def test_same_invoice_in_a_second_file_is_a_duplicate(tmp_path: Path, settings: 
     assert len(res) == 2 and len({r["invoice_id"] for r in res}) == 2  # two rows, not one overwritten
     dup = [r for r in res if "duplicate" in {d["kind"] for d in r["diffs"]}]
     assert len(dup) == 1 and dup[0]["label"] == "po_variance"
+
+
+# ---------------------------------------------------------------- finding 8: failed AI step
+class _FlakyProvider:
+    def __init__(self, fail: bool) -> None:
+        self.fail = fail
+        self.calls = 0
+
+    def generate(self, exception_id: str, prompt: str) -> LlmOutput:
+        self.calls += 1
+        if self.fail:
+            raise RuntimeError("provider down")
+        return LlmOutput("Erklärung.", "Betreff", "Text", "live")
+
+
+def test_failed_ai_step_leaves_a_consistent_pending_exception(settings: Settings) -> None:
+    flaky = _FlakyProvider(fail=True)
+    desk = Desk(settings, provider=flaky)
+    res = desk.ingest("demo")
+    assert res["file_errors"] == []  # the invoice is processed; only the explanation is pending
+    r1105 = next(r for r in res["invoices"] if r["invoice_id"] == "RE-2026-1105")
+    assert r1105["label"] == "po_variance" and r1105["ai_status"] == "pending"
+    exc = desk.exception("EXC-RE-2026-1105")  # no 404 for an invoice the queue lists as an exception
+    assert exc["ai_status"] == "pending" and exc["draft"] is None
+    # Next ingest retries and fills the explanation and draft.
+    flaky.fail = False
+    desk.ingest("demo")
+    exc = desk.exception("EXC-RE-2026-1105")
+    assert exc["ai_status"] == "done" and exc["draft"]["body"] == "Text"
+
+
+def test_explanations_are_not_regenerated_once_stored(settings: Settings) -> None:
+    ok = _FlakyProvider(fail=False)
+    desk = Desk(settings, provider=ok)
+    desk.ingest("demo")
+    n = ok.calls
+    desk.ingest("demo")
+    assert ok.calls == n
+
+
+def test_invoice_and_ai_output_are_written_atomically(
+    settings: Settings, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    desk = Desk(settings)
+
+    def boom(*a: object, **k: object) -> None:
+        raise OSError("disk full")
+
+    monkeypatch.setattr(desk, "_write_ai", boom)
+    res = desk.ingest("demo")
+    failed = {e["file"] for e in res["file_errors"]}
+    assert "RE-2026-1105.xml" in failed
+    assert desk.store.one("SELECT 1 AS x FROM invoices WHERE invoice_id = 'RE-2026-1105'") is None

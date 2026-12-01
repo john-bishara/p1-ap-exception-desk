@@ -39,6 +39,7 @@ export type DeskException = {
   redaction_preview: string;
   ai_label: string;
   ai_source: string;
+  ai_status: "done" | "pending";
   draft: Draft | null;
 };
 export type FileError = { batch: string; file: string; error: string };

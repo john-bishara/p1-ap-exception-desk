@@ -17,7 +17,7 @@ from apdesk.approval import Approvals
 from apdesk.classify import classify
 from apdesk.config import Settings
 from apdesk.export.extf import NOTE, build_extf, load_client_config, load_kontierung, parse_month
-from apdesk.llm import Provider, make_provider
+from apdesk.llm import LlmOutput, Provider, make_provider
 from apdesk.matching.po_match import PoLine, load_pos, match
 from apdesk.models import Invoice, LineDiff, RuleFailure
 from apdesk.parsing import parse_invoice
@@ -28,6 +28,18 @@ from apdesk.validation.rules import validate
 BATCHES = {"demo": "", "heldout": "heldout"}
 ID_RE = re.compile(r"^[A-Za-z0-9_.-]{1,80}$")
 UNSAFE_ID_CHARS = re.compile(r"[^A-Za-z0-9_.-]+")
+
+
+PENDING = "pending"  # ai_source of an exception whose AI step failed; retried on the next ingest
+
+
+@dataclass(frozen=True)
+class _AiResult:
+    redacted_prompt: str
+    mapping: dict[str, str]
+    recipient: str | None
+    out: LlmOutput | None
+    error: str | None
 
 
 class NotFound(LookupError):
@@ -130,36 +142,56 @@ class Desk:
             diffs += self._duplicate_check(iid, number, supplier_key, inv, gross, before_seq)
         label = classify(failures, diffs)
         new_json = inv.model_dump_json()
-        if old and old["invoice_json"] != new_json:
-            self._retire_exception(iid)
-        self.store.execute(
-            "INSERT INTO invoices (invoice_id, batch, label, supplier_id, invoice_json, failures_json,"
-            " diffs_json, invoice_number, po_reference, gross)"
-            " VALUES (?,?,?,?,?,?,?,?,?,?) ON CONFLICT(invoice_id) DO UPDATE SET batch=excluded.batch,"
-            " label=excluded.label, supplier_id=excluded.supplier_id,"
-            " released=CASE WHEN invoices.invoice_json = excluded.invoice_json THEN invoices.released ELSE 0 END,"
-            " invoice_json=excluded.invoice_json,"
-            " failures_json=excluded.failures_json, diffs_json=excluded.diffs_json,"
-            " invoice_number=excluded.invoice_number, po_reference=excluded.po_reference, gross=excluded.gross",
-            (
-                iid,
-                batch,
-                label,
-                supplier_key,
-                new_json,
-                Store.dumps([x.model_dump() for x in failures]),
-                Store.dumps([x.model_dump() for x in diffs]),
-                number,
-                inv.po_reference,
-                gross,
-            ),
-        )
+        changed = bool(old and old["invoice_json"] != new_json)
+        exc_id = f"EXC-{iid}"
+        ai: _AiResult | None = None
         if label != "clean":
-            self._explain(iid, inv, failures, diffs, sup, suppliers)
+            existing = (
+                None
+                if changed
+                else self.store.one("SELECT ai_source FROM exceptions WHERE id = ?", (exc_id,))
+            )
+            # Idempotent: never regenerate a stored explanation (the draft may be human-edited or approved);
+            # a pending one (earlier AI failure) is retried.
+            if existing is None or existing["ai_source"] == PENDING:
+                ai = self._generate(exc_id, inv, failures, diffs, sup, suppliers)
+        # The AI call is done; all writes for this invoice now commit together or not at all.
+        with self.store.transaction():
+            if changed:
+                self._retire_exception(iid)
+            self.store.execute(
+                "INSERT INTO invoices (invoice_id, batch, label, supplier_id, invoice_json, failures_json,"
+                " diffs_json, invoice_number, po_reference, gross)"
+                " VALUES (?,?,?,?,?,?,?,?,?,?) ON CONFLICT(invoice_id) DO UPDATE SET batch=excluded.batch,"
+                " label=excluded.label, supplier_id=excluded.supplier_id,"
+                " released=CASE WHEN invoices.invoice_json = excluded.invoice_json THEN invoices.released ELSE 0 END,"
+                " invoice_json=excluded.invoice_json,"
+                " failures_json=excluded.failures_json, diffs_json=excluded.diffs_json,"
+                " invoice_number=excluded.invoice_number, po_reference=excluded.po_reference, gross=excluded.gross",
+                (
+                    iid,
+                    batch,
+                    label,
+                    supplier_key,
+                    new_json,
+                    Store.dumps([x.model_dump() for x in failures]),
+                    Store.dumps([x.model_dump() for x in diffs]),
+                    number,
+                    inv.po_reference,
+                    gross,
+                ),
+            )
+            if ai is not None:
+                self._write_ai(iid, ai)
+        ai_status = None
+        if label != "clean":
+            row = self.store.one("SELECT ai_source FROM exceptions WHERE id = ?", (exc_id,))
+            ai_status = "pending" if row and row["ai_source"] == PENDING else "done"
         return {
             "invoice_id": iid,
             "invoice_number": number,
             "label": label,
+            "ai_status": ai_status,
             "syntax": inv.syntax,
             "failures": [x.model_dump(mode="json") for x in failures],
             "diffs": [x.model_dump(mode="json") for x in diffs],
@@ -329,18 +361,16 @@ class Desk:
         return None
 
     # ------------------------------------------------------------ AI explanation + draft
-    def _explain(
+    def _generate(
         self,
-        iid: str,
+        exc_id: str,
         inv: Invoice,
         failures: list[RuleFailure],
         diffs: list[LineDiff],
         sup: Supplier | None,
         suppliers: list[Supplier],
-    ) -> None:
-        exc_id, draft_id = f"EXC-{iid}", f"DR-{iid}"
-        if self.store.one("SELECT id FROM exceptions WHERE id = ?", (exc_id,)):
-            return  # idempotent: never regenerate or overwrite a human-edited / approved draft
+    ) -> _AiResult:
+        """Redact, log, call the provider. Never raises: a failed AI step becomes a pending explanation."""
         prompt = self._prompt(inv, failures, diffs)
         names = [s.contact_name for s in suppliers] + [x for x in (inv.seller.contact_name,) if x]
         # Known values are masked literally whatever their format (e.g. non-IBAN account ids, odd phone styles).
@@ -365,16 +395,43 @@ class Desk:
                 )
                 + "\n"
             )
-        out = self.provider.generate(exc_id, red.text)
         mapping = dict(red.mapping)
         if sup:  # local re-identification only; values never leave the machine
             mapping.setdefault("[NAME_1]", sup.contact_name)
         # Recipient only from the client's own supplier master, never from the (supplier-controlled) invoice.
         recipient = sup.contact_email if sup else None
+        try:
+            out: LlmOutput | None = self.provider.generate(exc_id, red.text)
+            error = None
+        except Exception as exc:  # noqa: BLE001 - provider, CLI, network or parsing failure
+            out, error = None, f"{type(exc).__name__}: {str(exc)[:200]}"
+            self.store.audit("ai_step_failed", None, exc_id, error)
+        return _AiResult(red.text, mapping, recipient, out, error)
+
+    def _write_ai(self, iid: str, ai: _AiResult) -> None:
+        """Store the explanation and draft, or a pending marker that the next ingest retries."""
+        exc_id, draft_id = f"EXC-{iid}", f"DR-{iid}"
+        self.store.execute("DELETE FROM exceptions WHERE id = ? AND ai_source = ?", (exc_id, PENDING))
+        out = ai.out
+        if out is None:
+            self.store.execute(
+                "INSERT INTO exceptions (id, invoice_id, explanation_de, redaction_preview, ai_source)"
+                " VALUES (?,?,?,?,?)",
+                (
+                    exc_id,
+                    iid,
+                    "Erklärung ausstehend: der KI-Schritt ist fehlgeschlagen "
+                    f"({ai.error}). Er wird beim nächsten Einlesen wiederholt. "
+                    "Die Prüfergebnisse oben gelten unabhängig davon.",
+                    ai.redacted_prompt,
+                    PENDING,
+                ),
+            )
+            return
         self.store.execute(
             "INSERT INTO exceptions (id, invoice_id, explanation_de, redaction_preview, ai_source)"
             " VALUES (?,?,?,?,?)",
-            (exc_id, iid, reidentify(out.explanation_de, mapping), red.text, out.source),
+            (exc_id, iid, reidentify(out.explanation_de, ai.mapping), ai.redacted_prompt, out.source),
         )
         self.store.execute(
             "INSERT INTO drafts (id, exception_id, status, recipient, subject, body, updated_at)"
@@ -383,9 +440,9 @@ class Desk:
                 draft_id,
                 exc_id,
                 "draft",
-                recipient,
-                _one_line(reidentify(out.draft_subject, mapping)),
-                reidentify(out.draft_body, mapping),
+                ai.recipient,
+                _one_line(reidentify(out.draft_subject, ai.mapping)),
+                reidentify(out.draft_body, ai.mapping),
                 time.time(),
             ),
         )
@@ -481,6 +538,7 @@ class Desk:
             "ai_generated": True,
             "ai_label": "KI-generiert",
             "ai_source": e["ai_source"],
+            "ai_status": "pending" if e["ai_source"] == PENDING else "done",
             "draft": self._draft_view(d) if d else None,
         }
 
