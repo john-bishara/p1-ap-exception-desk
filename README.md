@@ -113,7 +113,7 @@ APDESK_MODE=live ANTHROPIC_API_KEY=... docker compose up --build
 
 | Check | Result (2026-12-01) |
 |---|---|
-| Offline suite (`pytest` + UI unit tests) | 166 Python tests + 6 UI tests pass |
+| Offline suite (`pytest` + UI unit tests) | 164 Python tests (incl. 66 KoSIT cases) + 6 UI tests pass |
 | Official **KoSIT XRechnung business cases (v2026-08-31)**, 33 cases / 66 files | all parse with **zero** rule errors from this desk |
 | Held-out set (6 invoices written by a separate agent that never saw the code) | 6/6 labels, 2/2 failing rule IDs, see [`docs/eval/baseline.json`](docs/eval/baseline.json) |
 | Docker smoke test (`docker compose`, both healthchecks, API through the UI proxy) | pass |

@@ -44,15 +44,15 @@ Tags: `[S<n>]` = step, **R** = required, *O* = optional.
 - [x] [S6] R Next.js UI (frontend-design): mode badge, batch load + counts, exception detail (line diff, rule ID, KI-generiert explanation, redaction preview), draft edit + approve/reject, outbox list ("nothing was sent"), release variance, EXTF export with note, ROI panel (editable, estimates labelled)
 - [x] [S6] R UI unit tests (ROI formula, proxy) in test-offline; lint + typecheck green
 - [x] [S6] R code-simplifier pass; re-run tests; commit
-- [ ] [S6] *O* Playwright e2e smoke test in CI
-- [ ] [S6] *O* Extra UI polish beyond the demo script
+- [ ] [S6] *O* Playwright e2e smoke test in CI — SKIPPED (optional; the Playwright MCP QA covered the demo script, D24)
+- [x] [S6] *O* Extra UI polish: phone layout for line diffs + scroll-to-voucher (from QA)
 
 ### Step 7: Browser QA and README
-- [ ] [S7] R Playwright MCP run of DEMO_SCRIPT at 1440 px and 390 px; fix layout bugs (one commit each)
-- [ ] [S7] R Screenshots to docs/media/
-- [ ] [S7] *O* Short GIF
-- [ ] [S7] R README (problem, media, ROI, Mermaid, quickstart ≤3 cmds, live mode, compliance, limitations incl. "mechanism demo on synthetic fixtures, not a real-world accuracy claim" and "structure-tested, not import-tested in n8n", Work with me + LinkedIn from PROFILE.md)
-- [ ] [S7] R docs/COMPLIANCE.md (GDPR basis, data flows, SCC paragraph, AI Act minimal risk + Art. 50, GoBD, DATEV terms, Anthropic terms)
+- [x] [S7] R Playwright MCP run of DEMO_SCRIPT at 1440 px and 390 px; fix layout bugs (one commit each)
+- [x] [S7] R Screenshots to docs/media/
+- [ ] [S7] *O* Short GIF — SKIPPED (optional; time budget kept for required items, see Decisions D24)
+- [x] [S7] R README (problem, media, ROI, Mermaid, quickstart ≤3 cmds, live mode, compliance, limitations incl. "mechanism demo on synthetic fixtures, not a real-world accuracy claim" and "structure-tested, not import-tested in n8n", Work with me + LinkedIn from PROFILE.md)
+- [x] [S7] R docs/COMPLIANCE.md (GDPR basis, data flows, SCC paragraph, AI Act minimal risk + Art. 50, GoBD, DATEV terms, Anthropic terms)
 - [ ] [S7] R security-auditor final sign-off in docs/SECURITY.md; commit
 
 ### Step 8: Review, DoD, retro

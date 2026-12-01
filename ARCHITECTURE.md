@@ -170,6 +170,7 @@ The pre-commit hook (`.githooks/pre-commit`, `core.hooksPath`) runs **only** the
 - D21 (Step 6): UI unit tests run on Node's built-in test runner (`node --test`, native TS type stripping) instead of vitest: Windows Application Control blocks vitest's native rollup binary (`rollup.win32-x64-msvc.node`). The recorded `test-offline` command is unchanged (`npm --prefix ui test`). `tsconfig` gains `allowImportingTsExtensions` (noEmit).
 - D22 (Step 6): demo-local now runs `uv sync` WITH dev tools (the `--no-dev` sync removed pytest/ruff from the shared venv), and binds the UI to 127.0.0.1.
 - D23 (Step 6): visual design: ledger paper and document ink, with rubber-stamp status marks (Geprüft / Formfehler / Abweichung / Freigegeben) as the one loud element. Type: Barlow Semi Condensed (DIN-like form lettering, tabular figures) + Atkinson Hyperlegible (body; its slashed zero helps separate 0 and O in invoice numbers). UI chrome in English per DEMO_SCRIPT; AI content in German.
+- D24 (Step 7): optional GIF and optional Playwright-in-CI test skipped to keep the budget for required items. Browser QA ran the full DEMO_SCRIPT with the Playwright MCP against the recorded `demo` command (Docker) at 1440 px and 390 px. Two layout bugs were fixed (525711b, 357d672). Screenshots are in docs/media/.
 - D2 (Step 1): UI scaffolded with `create-next-app@15` (next 15.5.29); `build` uses webpack (no `--turbopack`) for a predictable standalone output. UI unit tests use vitest 3.
 
 ## Setup run 1
