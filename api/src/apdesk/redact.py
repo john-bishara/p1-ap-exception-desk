@@ -11,8 +11,12 @@ import re
 from dataclasses import dataclass, field
 
 EMAIL_RE = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
-IBAN_RE = re.compile(r"\b[A-Z]{2}\d{2}(?: ?[A-Z0-9]{4}){2,7}(?: ?[A-Z0-9]{1,4})?\b")
-PHONE_RE = re.compile(r"(?:\+\d{1,3}|\b0\d{1,4})(?:[ /]\d{2,6}){1,5}\b")
+IBAN_RE = re.compile(r"\b[A-Z]{2}\d{2}(?:[ -]?[A-Z0-9]{4}){2,7}(?:[ -]?[A-Z0-9]{1,4})?\b", re.IGNORECASE)
+PHONE_RE = re.compile(
+    r"(?:\+\d{1,3}|\b0\d{1,4})(?:[ /]\d{2,6}){1,5}\b"  # +49 30 1234 5678, 030 / 123456
+    r"|\(0\d{2,5}\)\s?\d{3,10}\b"  # (0221) 123456
+    r"|\b0\d{2,5}-\d{3,10}\b"  # 0221-123456
+)
 
 
 @dataclass
@@ -22,10 +26,12 @@ class Redaction:
 
 
 class Redactor:
-    def __init__(self, person_names: list[str]) -> None:
+    def __init__(self, person_names: list[str], literals: dict[str, list[str]] | None = None) -> None:
         # longest first so full names win over single tokens
         names = {n.strip() for n in person_names if n and n.strip()}
         self.person_names = sorted(names, key=len, reverse=True)
+        self.literals = {k: sorted({v for v in vs if v and len(v) >= 5}, key=len, reverse=True)
+                         for k, vs in (literals or {}).items()}
 
     def redact(self, text: str) -> Redaction:
         mapping: dict[str, str] = {}
@@ -41,7 +47,12 @@ class Redactor:
                 mapping[ph] = value
             return reverse[key]
 
-        out = EMAIL_RE.sub(lambda m: token("EMAIL", m.group(0)), text)
+        out = text
+        for kind, values in self.literals.items():
+            for v in values:
+                if v in out:
+                    out = out.replace(v, token(kind, v))
+        out = EMAIL_RE.sub(lambda m: token("EMAIL", m.group(0)), out)
         out = IBAN_RE.sub(lambda m: token("IBAN", m.group(0)), out)
         out = PHONE_RE.sub(lambda m: token("PHONE", m.group(0)), out)
         for name in self.person_names:

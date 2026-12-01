@@ -174,7 +174,13 @@ class Desk:
             return  # idempotent: never regenerate or overwrite a human-edited / approved draft
         prompt = self._prompt(inv, failures, diffs)
         names = [s.contact_name for s in suppliers] + [x for x in (inv.seller.contact_name,) if x]
-        red = Redactor(names).redact(prompt)
+        # Known values are masked literally whatever their format (e.g. non-IBAN account ids, odd phone styles).
+        literals = {
+            "IBAN": [x for x in [inv.iban, *(s.iban for s in suppliers)] if x],
+            "EMAIL": [x for x in [inv.seller.contact_email, *(s.contact_email for s in suppliers)] if x],
+            "PHONE": [x for x in [inv.seller.contact_phone, *(s.contact_phone for s in suppliers)] if x],
+        }
+        red = Redactor(names, literals).redact(prompt)
         # Log the REDACTED request before any lookup or API call (offline and live alike).
         self.s.data_dir.mkdir(parents=True, exist_ok=True)
         with (self.s.data_dir / "llm_requests.jsonl").open("a", encoding="utf-8") as fh:
@@ -216,27 +222,37 @@ class Desk:
 
     @staticmethod
     def _prompt(inv: Invoice, failures: list[RuleFailure], diffs: list[LineDiff]) -> str:
-        parts = [
-            f"Rechnung {inv.invoice_id} von {inv.seller.name}, Ansprechpartner {inv.seller.contact_name or '-'}, "
-            f"E-Mail {inv.seller.contact_email or '-'}, Telefon {inv.seller.contact_phone or '-'}, "
-            f"IBAN {inv.iban or '-'}, Bestellung {inv.po_reference or '-'}.",
-            "Regelverstöße: " + ("; ".join(f"{f.rule_id}: {f.message}" for f in failures) or "keine"),
+        """Facts from our own checks first; every supplier-controlled value goes inside an escaped data block."""
+
+        def esc(v: object) -> str:
+            return str(v if v is not None else "-").replace("<", "‹").replace(">", "›")
+
+        facts = [
+            f"Rechnung {esc(inv.invoice_id)}.",
+            "Regelverstöße: " + (esc("; ".join(f"{f.rule_id}: {f.message}" for f in failures)) or "keine"),
             "Bestellabweichungen: "
             + (
-                "; ".join(
-                    f"Position {d.line_id} ({d.item_id}) {d.kind}: bestellt {d.ordered}, berechnet {d.invoiced}, "
-                    f"Abweichung {d.deviation_pct} %, Toleranz {d.tolerance}"
-                    for d in diffs
+                esc(
+                    "; ".join(
+                        f"Position {d.line_id} {d.kind}: bestellt {d.ordered}, berechnet {d.invoiced}, "
+                        f"Abweichung {d.deviation_pct} %, Toleranz {d.tolerance}"
+                        for d in diffs
+                    )
                 )
                 or "keine"
             ),
-            "<rechnungsdaten>\n"
-            + (inv.note or "")
-            + "\n"
-            + "\n".join(f"{ln.line_id}: {ln.description}" for ln in inv.lines)
-            + "\n</rechnungsdaten>",
         ]
-        return "\n".join(parts)
+        data = [
+            f"Lieferant: {esc(inv.seller.name)}",
+            f"Ansprechpartner: {esc(inv.seller.contact_name)}, E-Mail {esc(inv.seller.contact_email)}, "
+            f"Telefon {esc(inv.seller.contact_phone)}",
+            f"IBAN: {esc(inv.iban)}",
+            f"Bestellung: {esc(inv.po_reference)}",
+            f"Hinweis: {esc(inv.note)}",
+            *(f"Position {esc(ln.line_id)} ({esc(ln.item_id)}): {esc(ln.description)}" for ln in inv.lines),
+        ]
+        nl = chr(10)
+        return nl.join(facts) + nl + "<rechnungsdaten>" + nl + nl.join(data) + nl + "</rechnungsdaten>"
 
     # ------------------------------------------------------------ reads
     def invoices(self) -> list[dict[str, Any]]:
