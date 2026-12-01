@@ -143,6 +143,12 @@ The pre-commit hook (`.githooks/pre-commit`, `core.hooksPath`) runs **only** the
 - D5 (Step 2): approval tokens are sent in the `X-Approval-Token` header. Token actions: `approve_draft`, `reject_draft`, `release_invoice`, `export_extf` (target = draft id / invoice id / month). Draft ids are `DR-<invoice_id>`, exception ids `EXC-<invoice_id>`. Extra read routes: `GET /api/outbox`, `GET /api/audit`.
 - D6 (Step 2): recorded LLM outputs contain placeholders ([NAME_1], [IBAN_1]); the desk re-inserts the real values locally after the (recorded or live) response, so PII never leaves the machine but the draft is addressable.
 - D7 (Step 2): the demo-local health test starts the API with uvicorn on a free port (in test-offline); the UI half of demo-local is covered by the compose smoke test, because `next build` is too slow for the offline suite.
+- D8 (Step 3): `llm/` became a single module `apdesk/llm.py` (Provider protocol, RecordedProvider, AnthropicProvider, make_provider): small enough, avoids a package with one file. Service logic lives in a new `apdesk/desk.py` (Desk) so api.py stays thin.
+- D9 (Step 3): MCP SDK resolved to 2.x, where FastMCP is renamed `MCPServer` (`mcp.server.mcpserver`); the server uses that.
+- D10 (Step 3): the no-network test allows loopback `connect` only: on Windows asyncio builds its self-pipe with a 127.0.0.1 socketpair. Any non-loopback connect fails the test, and the test also asserts smtplib/imaplib were never imported.
+- D11 (Step 3): DATEV example file read successfully (Musterdaten zip, 10 KB, 2026-12-01). Header has 31 fields, line 2 has 125 columns, Belegdatum DDMM confirmed. The heading row is copied verbatim into `export/datev_columns.py`. So the "unverified" fallback label is NOT needed; the UI/README note is "follows DATEV's published format; not DATEV-certified".
+- D12 (Step 3): live PDF extraction via the LLM is not implemented; PDF invoices always use the recorded extraction JSON (CPU-light, lower risk). Live mode affects only explanations/drafts.
+- D13 (Step 3): live provider model is `claude-sonnet-5-5` as approved in the plan ($2/$10 per MTok used for the spend estimate), with server-side refusal fallback (`fallbacks="default"`). Untested live (no key).
 - D2 (Step 1): UI scaffolded with `create-next-app@15` (next 15.5.29); `build` uses webpack (no `--turbopack`) for a predictable standalone output. UI unit tests use vitest 3.
 
 ## Setup run 1

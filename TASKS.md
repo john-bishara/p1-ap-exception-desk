@@ -17,15 +17,15 @@ Tags: `[S<n>]` = step, **R** = required, *O* = optional.
 - [x] [S2] R Secret scan; commit `test: acceptance criteria (red)`
 
 ### Step 3: Core backend (one commit per checkbox)
-- [ ] [S3] R UBL + CII parsers → canonical Invoice
-- [ ] [S3] R PDF-text recorded-extraction loader
-- [ ] [S3] R Validation rules (≥12, IDs verified) + per-rule tests green
-- [ ] [S3] R PO matching with tolerances + line diff
-- [ ] [S3] R Classifier + SQLite store + ingest endpoint (AC1 green)
-- [ ] [S3] R Redactor + request log + RecordedProvider; explanations/drafts (AC4, AC5 green)
-- [ ] [S3] R Approval tokens, approve/reject/release endpoints, outbox writer, audit log
-- [ ] [S3] R EXTF export (download DATEV example, copy heading row) (AC6 green)
-- [ ] [S3] R MCP server (AC7 green)
+- [x] [S3] R UBL + CII parsers → canonical Invoice
+- [x] [S3] R PDF-text recorded-extraction loader
+- [x] [S3] R Validation rules (≥12, IDs verified) + per-rule tests green
+- [x] [S3] R PO matching with tolerances + line diff
+- [x] [S3] R Classifier + SQLite store + ingest endpoint (AC1 green)
+- [x] [S3] R Redactor + request log + RecordedProvider; explanations/drafts (AC4, AC5 green)
+- [x] [S3] R Approval tokens, approve/reject/release endpoints, outbox writer, audit log
+- [x] [S3] R EXTF export (download DATEV example, copy heading row) (AC6 green)
+- [x] [S3] R MCP server (AC7 green)
 - [ ] [S3] R Live mode (AnthropicProvider behind flag, spend tracking); live smoke test, skipped and logged with no key
 - [ ] [S3] R Offline demo test (demo-local health test)
 - [ ] [S3] R Eval harness; commit offline baseline docs/eval/baseline.json (AC8)

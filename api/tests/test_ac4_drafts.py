@@ -60,10 +60,19 @@ def test_no_email_send_code_path() -> None:
 
 
 def test_full_offline_flow_makes_no_network_connection(settings: Settings, monkeypatch: pytest.MonkeyPatch) -> None:
+    real_connect = socket.socket.connect
+
+    def guarded(self: socket.socket, address: object) -> None:
+        # Windows asyncio builds its self-pipe with a loopback socketpair; anything else is a network send.
+        host = address[0] if isinstance(address, tuple) else address
+        if host not in ("127.0.0.1", "::1"):
+            raise AssertionError(f"network connection attempted to {address!r}")
+        real_connect(self, address)  # type: ignore[arg-type]
+
     def deny(*a: object, **k: object) -> None:
         raise AssertionError("network connection attempted")
 
-    monkeypatch.setattr(socket.socket, "connect", deny)
+    monkeypatch.setattr(socket.socket, "connect", guarded)
     monkeypatch.setattr(socket, "create_connection", deny)
     from apdesk.api import create_app
 
@@ -71,6 +80,9 @@ def test_full_offline_flow_makes_no_network_connection(settings: Settings, monke
         c.post("/api/invoices/ingest", json={"batch": "demo"})
         t = token(c, "approve_draft", "DR-RE-2026-1111")
         assert c.post("/api/drafts/DR-RE-2026-1111/approve", headers={"X-Approval-Token": t}).status_code == 200
+    import sys
+
+    assert "smtplib" not in sys.modules and "imaplib" not in sys.modules
 
 
 def test_approving_draft_does_not_release_invoice(ingested: TestClient) -> None:
