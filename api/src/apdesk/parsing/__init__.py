@@ -82,6 +82,13 @@ def _date(text: str | None) -> date | None:
         return None
 
 
+def _line_ac(entries: list[tuple[bool, Decimal | None]]) -> dict[str, Decimal]:
+    """Sum line allowances (BG-27) and charges (BG-28)."""
+    allow = sum((amt or Decimal(0) for charge, amt in entries if not charge), Decimal(0))
+    charge = sum((amt or Decimal(0) for is_c, amt in entries if is_c), Decimal(0))
+    return {"allowance_total": allow, "charge_total": charge}
+
+
 # ---------------------------------------------------------------- UBL
 def _ubl_party(p: etree._Element | None) -> Party:
     if p is None:
@@ -163,6 +170,13 @@ def _ubl(r: etree._Element) -> Invoice:
                 net_amount=_d(_t(ln, "{*}LineExtensionAmount")),
                 vat_category=_t(ln, "{*}Item/{*}ClassifiedTaxCategory/{*}ID"),
                 vat_rate=_d(_t(ln, "{*}Item/{*}ClassifiedTaxCategory/{*}Percent")),
+                # direct children only: Price/AllowanceCharge is a price discount already in BT-146
+                **_line_ac(
+                    [
+                        (_t(ac, "{*}ChargeIndicator") == "true", _d(_t(ac, "{*}Amount")))
+                        for ac in ln.findall("{*}AllowanceCharge")
+                    ]
+                ),
             )
         )
     lmt = r.find("{*}LegalMonetaryTotal")
@@ -289,6 +303,12 @@ def _cii(r: etree._Element) -> Invoice:
                 vat_category=_t(li, "{*}SpecifiedLineTradeSettlement/{*}ApplicableTradeTax/{*}CategoryCode"),
                 vat_rate=_d(
                     _t(li, "{*}SpecifiedLineTradeSettlement/{*}ApplicableTradeTax/{*}RateApplicablePercent")
+                ),
+                **_line_ac(
+                    [
+                        (_t(ac, "{*}ChargeIndicator/{*}Indicator") == "true", _d(_t(ac, "{*}ActualAmount")))
+                        for ac in li.findall("{*}SpecifiedLineTradeSettlement/{*}SpecifiedTradeAllowanceCharge")
+                    ]
                 ),
             )
         )

@@ -34,6 +34,9 @@ class InvoiceLine(BaseModel):
     net_amount: Decimal | None = None
     vat_category: str | None = None
     vat_rate: Decimal | None = None
+    # BG-27 / BG-28: line-level allowances and charges (BT-136 / BT-141), already inside BT-131.
+    allowance_total: Decimal = Decimal(0)
+    charge_total: Decimal = Decimal(0)
 
 
 class VatBreakdown(BaseModel):

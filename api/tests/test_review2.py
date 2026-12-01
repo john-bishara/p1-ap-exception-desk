@@ -2,10 +2,14 @@
 
 from __future__ import annotations
 
+from decimal import Decimal
+from pathlib import Path
+
+from apdesk.matching.po_match import load_pos, match
 from apdesk.models import Invoice
 from apdesk.parsing import parse_invoice
 from apdesk.validation.rules import validate
-from tests.conftest import CII_CLEAN, UBL_CLEAN
+from tests.conftest import CII_CLEAN, FIXTURES, UBL_CLEAN
 
 EN16931_ONLY = "urn:cen.eu:en16931:2017"  # plain EN 16931 / ZUGFeRD EN16931 profile, not XRechnung
 
@@ -43,3 +47,74 @@ def test_bad_iban_on_non_xrechnung_is_still_an_exception() -> None:
     inv.iban = inv.iban[:-2] + inv.iban[-1] + inv.iban[-2]
     got = _ids(inv)
     assert "BR-DE-19" not in got and "AP-IBAN-01" in got
+
+
+# ---------------------------------------------------------------- finding 6: line allowances / charges (BG-27/28)
+UBL_LINE_AC = (
+    '<cbc:LineExtensionAmount currencyID="EUR">800.00</cbc:LineExtensionAmount>'
+    '<cac:AllowanceCharge><cbc:ChargeIndicator>false</cbc:ChargeIndicator>'
+    '<cbc:AllowanceChargeReason>Rabatt</cbc:AllowanceChargeReason>'
+    '<cbc:Amount currencyID="EUR">30.00</cbc:Amount></cac:AllowanceCharge>'
+    '<cac:AllowanceCharge><cbc:ChargeIndicator>true</cbc:ChargeIndicator>'
+    '<cbc:AllowanceChargeReason>Anfahrt</cbc:AllowanceChargeReason>'
+    '<cbc:Amount currencyID="EUR">8.00</cbc:Amount></cac:AllowanceCharge>'
+)
+CII_LINE_AC = (
+    "<ram:SpecifiedTradeAllowanceCharge><ram:ChargeIndicator><udt:Indicator>false</udt:Indicator>"
+    "</ram:ChargeIndicator><ram:ActualAmount>45.00</ram:ActualAmount><ram:Reason>Rabatt</ram:Reason>"
+    "</ram:SpecifiedTradeAllowanceCharge>"
+    "<ram:SpecifiedTradeSettlementLineMonetarySummation><ram:LineTotalAmount>300.00</ram:LineTotalAmount>"
+)
+
+
+def _variant(src: Path, dst: Path, old: str, new: str) -> Path:
+    text = src.read_text(encoding="utf-8")
+    assert old in text
+    dst.write_text(text.replace(old, new, 1), encoding="utf-8")
+    return dst
+
+
+def test_ubl_line_allowance_and_charge_are_parsed(tmp_path: Path) -> None:
+    p = _variant(
+        UBL_CLEAN,
+        tmp_path / "ubl.xml",
+        '<cbc:LineExtensionAmount currencyID="EUR">822.00</cbc:LineExtensionAmount>',
+        UBL_LINE_AC,
+    )
+    ln = parse_invoice(p).lines[1]
+    assert ln.allowance_total == Decimal("30.00") and ln.charge_total == Decimal("8.00")
+
+
+def test_cii_line_allowance_is_parsed(tmp_path: Path) -> None:
+    p = _variant(
+        CII_CLEAN,
+        tmp_path / "cii.xml",
+        "<ram:SpecifiedTradeSettlementLineMonetarySummation><ram:LineTotalAmount>345.00</ram:LineTotalAmount>",
+        CII_LINE_AC,
+    )
+    ln = parse_invoice(p).lines[0]
+    assert ln.allowance_total == Decimal("45.00") and ln.charge_total == Decimal(0)
+
+
+def test_line_allowance_is_not_a_line_amount_diff(tmp_path: Path) -> None:
+    pos = load_pos(FIXTURES / "purchase_orders.csv")
+    p = _variant(
+        UBL_CLEAN,
+        tmp_path / "ubl.xml",
+        '<cbc:LineExtensionAmount currencyID="EUR">822.00</cbc:LineExtensionAmount>',
+        UBL_LINE_AC,
+    )
+    diffs = match(parse_invoice(p), pos, Decimal(2), Decimal(0))
+    assert [d for d in diffs if d.kind == "line_amount"] == []
+
+
+def test_wrong_line_net_with_allowance_is_still_caught(tmp_path: Path) -> None:
+    pos = load_pos(FIXTURES / "purchase_orders.csv")
+    p = _variant(
+        UBL_CLEAN,
+        tmp_path / "ubl.xml",
+        '<cbc:LineExtensionAmount currencyID="EUR">822.00</cbc:LineExtensionAmount>',
+        UBL_LINE_AC.replace("800.00", "790.00"),
+    )
+    diffs = match(parse_invoice(p), pos, Decimal(2), Decimal(0))
+    assert [d.kind for d in diffs] == ["line_amount"]

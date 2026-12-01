@@ -67,7 +67,10 @@ def match(
     diffs: list[LineDiff] = []
     for ln in inv.lines:
         if ln.quantity is not None and ln.unit_price is not None and ln.net_amount is not None:
-            expected_net = (ln.quantity * ln.unit_price).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+            # BT-131 = quantity x net price - line allowances (BT-136) + line charges (BT-141)
+            expected_net = (ln.quantity * ln.unit_price - ln.allowance_total + ln.charge_total).quantize(
+                Decimal("0.01"), rounding=ROUND_HALF_UP
+            )
             if abs(ln.net_amount - expected_net) > Decimal("0.01"):
                 diffs.append(
                     LineDiff(
@@ -79,7 +82,7 @@ def match(
                         ordered=expected_net,
                         invoiced=ln.net_amount,
                         deviation_pct=_pct(expected_net, ln.net_amount) if expected_net else None,
-                        tolerance="Menge × Preis ±0,01",
+                        tolerance="Menge × Preis − Abschläge + Zuschläge ±0,01",
                     )
                 )
         line_id = ln.line_id or "?"
