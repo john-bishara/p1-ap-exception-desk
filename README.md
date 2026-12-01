@@ -82,4 +82,4 @@ Pilot for one company's inbound invoices: €450 fixed, 5 working days, running 
 Contact: [LinkedIn](https://www.linkedin.com/in/john-bishara-00243a284/)
 
 **More detail:** [architecture](ARCHITECTURE.md) · [evaluation](docs/EVAL.md) · [security](docs/SECURITY.md) ·
-[compliance](docs/COMPLIANCE.md). MIT [license](LICENSE); KoSIT samples in `fixtures/kosit/standard/` are Apache-2.0.
+[compliance](docs/COMPLIANCE.md) · [screenshots](docs/media/). MIT [license](LICENSE); KoSIT samples in `fixtures/kosit/standard/` are Apache-2.0.

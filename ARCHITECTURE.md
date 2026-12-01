@@ -191,7 +191,7 @@ counted. Two of the four inputs are estimates, so treat the result as a starting
   import-tested in n8n.
 - **Pilot offer.** One company's inbound supplier invoices (up to 300 a month), the validation rules plus PO
   tolerance, German supplier-email templates, an EXTF export mapped to the Steuerberater's account rules; the
-  running tool on the client's machine, a German one-page SOP and a 60-minute handover call. €450 fixed,
+  running tool on the client's machine, a German one-page SOP and a 60-minute handover call. €450 fixed (≈ $500; the price is an estimate),
   5 working days; optional retainer €250/month.
 
 ## Limitations (full list)
