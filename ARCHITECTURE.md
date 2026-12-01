@@ -152,6 +152,9 @@ The pre-commit hook (`.githooks/pre-commit`, `core.hooksPath`) runs **only** the
 - D14 (Step 3): ruff ignores E501 (ruff format enforces code width; long German message strings stay unbroken) and UP047.
 - D15 (Step 3): n8n Wait node resumes on a webhook whose payload must carry the human-issued approval token and month; the workflow never issues tokens itself, so the human gate holds in n8n too.
 - D16 (Step 3): test-live run 2026-12-01: 1 skipped, reason "ANTHROPIC_API_KEY not set". Live spend USD 0.00.
+- D17 (Step 4): the project subagent `security-auditor` was created mid-session, so it is not loadable as a typed agent in this session; its exact brief ran on a read-only general-purpose subagent. Fallback per TOOLS.md spirit.
+- D18 (Step 4): approval-token issuance now needs the per-install UI secret (`data/ui_secret`), which only the UI proxy injects for same-origin browser POSTs. compose shares it read-only with the UI via the data volume (`APDESK_UI_SECRET_FILE`). Ports bound to 127.0.0.1. API has TrustedHostMiddleware and a 1 MB body limit. New ingest response field `file_errors`.
+- D19 (Step 4): first `test-docker` run passed (7m53s, before the Step-4 compose changes); re-run after Step 4.
 - D2 (Step 1): UI scaffolded with `create-next-app@15` (next 15.5.29); `build` uses webpack (no `--turbopack`) for a predictable standalone output. UI unit tests use vitest 3.
 
 ## Setup run 1

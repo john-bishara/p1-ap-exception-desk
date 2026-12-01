@@ -31,10 +31,10 @@ Tags: `[S<n>]` = step, **R** = required, *O* = optional.
 - [x] [S3] R Eval harness; commit offline baseline docs/eval/baseline.json (AC8)
 - [x] [S3] R n8n workflow export + structure test (AC10)
 - [x] [S3] R KoSIT official test invoices (xrechnung-testsuite v2026-08-31, standard business cases) in fixtures/kosit/standard/ + LICENSE + NOTICE.md; test: all parse with zero rule errors; eval adds official-sample false-error rate (user scope addition)
-- [ ] [S3] R Dockerfiles, .dockerignore, compose.yaml, test-docker passes (AC9)
+- [x] [S3] R Dockerfiles, .dockerignore, compose.yaml, test-docker passes (AC9)
 
 ### Step 4: Security check
-- [ ] [S4] R Run security-auditor; fix each finding (separate commits) or log it in docs/SECURITY.md
+- [x] [S4] R Run security-auditor; fix each finding (separate commits) or log it in docs/SECURITY.md
 
 ### Step 5: Setup run 2 and architecture check
 - [ ] [S5] R Setup run 2 → docs/setup/run-2.diff; log applied/rejected

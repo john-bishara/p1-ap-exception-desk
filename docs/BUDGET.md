@@ -10,3 +10,4 @@
 | Step 1 scaffold commit | 13 | ~24 | 0.00 |
 | Step 2 red tests | 32 | ~54 | 0.00 |
 | Step 3 backend (pre-docker) | 45 | ~112 | 0.00 |
+| Step 4 security fixes | 51 | ~150 | 0.00 |
