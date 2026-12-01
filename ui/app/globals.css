@@ -1,26 +1,96 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/* Ledger paper, document ink, stamp inks. */
+@theme {
+  --color-paper: #eef3ee;
+  --color-sheet: #fbfcfa;
+  --color-rule: #b8cbbf;
+  --color-ink: #1d2b53;
+  --color-ink-soft: #4a5878;
+  --color-stamp-red: #b3261e;
+  --color-stamp-plum: #6b2e7a;
+  --color-stamp-green: #2f6b3a;
+  --font-display: var(--nf-display);
+  --font-body: var(--nf-body);
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  background: var(--color-paper);
+  color: var(--color-ink);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--nf-body), system-ui, sans-serif;
+  font-size: 1rem;
+  line-height: 1.5;
+  background:
+    repeating-linear-gradient(to bottom, transparent 0 31px, color-mix(in srgb, var(--color-rule) 45%, transparent) 31px 32px),
+    var(--color-paper);
+  min-height: 100vh;
+}
+
+h1,
+h2,
+h3,
+.figures {
+  font-family: var(--nf-display), system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+.figures {
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+/* The one loud element: a rubber-stamp status mark. */
+.stamp {
+  display: inline-block;
+  font-family: var(--nf-display), system-ui, sans-serif;
+  font-weight: 700;
+  font-size: 0.8rem;
+  letter-spacing: 0.04em;
+  padding: 0.1rem 0.5rem;
+  border: 3px double currentColor;
+  border-radius: 4px;
+  transform: rotate(-4deg);
+  opacity: 0.88;
+  mix-blend-mode: multiply;
+  white-space: nowrap;
+}
+
+.stamp-lg {
+  font-size: 1.15rem;
+  padding: 0.2rem 0.8rem;
+  border-width: 4px;
+}
+
+.stamp-in {
+  animation: stamp-in 260ms cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+
+@keyframes stamp-in {
+  from {
+    transform: rotate(-4deg) scale(1.6);
+    opacity: 0;
+  }
+  to {
+    transform: rotate(-4deg) scale(1);
+    opacity: 0.88;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stamp-in {
+    animation: none;
+  }
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-ink);
+  outline-offset: 2px;
+}
+
+.sheet {
+  background: var(--color-sheet);
+  border: 1px solid var(--color-rule);
+  box-shadow: 0 1px 0 var(--color-rule), 4px 4px 0 color-mix(in srgb, var(--color-rule) 55%, transparent);
 }

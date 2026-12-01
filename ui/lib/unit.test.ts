@@ -1,0 +1,31 @@
+// UI unit tests on Node's built-in test runner (vitest's native rollup binary is blocked by
+// Windows Application Control on the build machine; see ARCHITECTURE.md Decisions).
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { allowedHosts, isSameOriginClick } from "./proxy-guard.ts";
+import { ROI_DEFAULTS, monthlySaving } from "./roi.ts";
+
+const close = (a: number, b: number) => assert.ok(Math.abs(a - b) < 1e-9, `${a} != ${b}`);
+
+describe("ROI", () => {
+  it("defaults give about 225 EUR per month", () => close(monthlySaving(ROI_DEFAULTS), 225));
+  it("updates with the exception rate", () => close(monthlySaving({ ...ROI_DEFAULTS, exceptionRate: 0.3 }), 450));
+  it("rejects negative or non-numeric input", () => {
+    assert.equal(monthlySaving({ ...ROI_DEFAULTS, invoicesPerMonth: -1 }), 0);
+    assert.equal(monthlySaving({ ...ROI_DEFAULTS, loadedHourlyCost: Number.NaN }), 0);
+  });
+});
+
+describe("proxy guard", () => {
+  const hosts = allowedHosts();
+  it("allows only local UI hosts by default", () => assert.deepEqual(hosts, ["localhost:3001", "127.0.0.1:3001"]));
+  it("accepts a same-origin click", () => {
+    const h = new Headers({ "sec-fetch-site": "same-origin", origin: "http://localhost:3001" });
+    assert.equal(isSameOriginClick(h, hosts), true);
+  });
+  it("rejects cross-site, foreign origins and missing headers", () => {
+    assert.equal(isSameOriginClick(new Headers({ "sec-fetch-site": "cross-site", origin: "http://localhost:3001" }), hosts), false);
+    assert.equal(isSameOriginClick(new Headers({ "sec-fetch-site": "same-origin", origin: "http://evil.example" }), hosts), false);
+    assert.equal(isSameOriginClick(new Headers(), hosts), false);
+  });
+});

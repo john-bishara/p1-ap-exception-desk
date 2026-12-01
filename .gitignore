@@ -16,3 +16,4 @@ ui/test-results/
 ui/playwright-report/
 *.tsbuildinfo
 .claude/settings.local.json
+.playwright-mcp/
