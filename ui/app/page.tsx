@@ -41,6 +41,16 @@ function diffKindText(kind: LineDiff["kind"]) {
   return "Not on order";
 }
 
+function diffValue(d: LineDiff, v: string | null) {
+  return d.kind === "price" ? eur(v) : (v ?? "–");
+}
+
+function diffPct(d: LineDiff) {
+  return d.deviation_pct != null
+    ? `${Number(d.deviation_pct).toLocaleString("de-DE", { minimumFractionDigits: 2 })} %`
+    : "–";
+}
+
 function draftStatusText(status: Draft["status"]) {
   if (status === "draft") return "draft, waiting for you";
   if (status === "approved_for_send") return "approved, in outbox";
@@ -258,7 +268,27 @@ export default function Desk() {
               {current.diffs.length > 0 && (
                 <div className="mt-6">
                   <h4 className="font-bold">Line differences against the purchase order</h4>
-                  <div className="mt-2 overflow-x-auto">
+                  {/* Phones: one block per difference, so deviation and tolerance stay visible. */}
+                  <ul className="figures mt-2 space-y-2 sm:hidden">
+                    {current.diffs.map((d) => (
+                      <li key={`m-${d.line_id}-${d.kind}`} className="border-b border-rule pb-2 text-sm">
+                        <p className="font-semibold">
+                          Line {d.line_id}, {diffKindText(d.kind)} <span className="font-normal text-ink-soft">{d.item_id}</span>
+                        </p>
+                        <dl className="mt-1 grid grid-cols-[auto_1fr] gap-x-3">
+                          <dt>Ordered</dt>
+                          <dd>{diffValue(d, d.ordered)}</dd>
+                          <dt>Invoiced</dt>
+                          <dd className="font-bold text-stamp-red">{diffValue(d, d.invoiced)}</dd>
+                          <dt>Deviation</dt>
+                          <dd>{diffPct(d)}</dd>
+                          <dt>Tolerance</dt>
+                          <dd>{d.tolerance}</dd>
+                        </dl>
+                      </li>
+                    ))}
+                  </ul>
+                  <div className="mt-2 hidden overflow-x-auto sm:block">
                     <table className="figures w-full min-w-[520px] text-left text-sm">
                       <thead className="border-b-2 border-ink">
                         <tr>
@@ -275,9 +305,9 @@ export default function Desk() {
                           <tr key={`${d.line_id}-${d.kind}`} className="border-b border-rule">
                             <td className="py-1.5 pr-3">{d.line_id} <span className="text-ink-soft">{d.item_id}</span></td>
                             <td className="py-1.5 pr-3">{diffKindText(d.kind)}</td>
-                            <td className="py-1.5 pr-3 text-right">{d.kind === "price" ? eur(d.ordered) : d.ordered}</td>
-                            <td className="py-1.5 pr-3 text-right font-bold text-stamp-red">{d.kind === "price" ? eur(d.invoiced) : d.invoiced}</td>
-                            <td className="py-1.5 pr-3 text-right">{d.deviation_pct != null ? `${Number(d.deviation_pct).toLocaleString("de-DE", { minimumFractionDigits: 2 })} %` : "–"}</td>
+                            <td className="py-1.5 pr-3 text-right">{diffValue(d, d.ordered)}</td>
+                            <td className="py-1.5 pr-3 text-right font-bold text-stamp-red">{diffValue(d, d.invoiced)}</td>
+                            <td className="py-1.5 pr-3 text-right">{diffPct(d)}</td>
                             <td className="py-1.5">{d.tolerance}</td>
                           </tr>
                         ))}
