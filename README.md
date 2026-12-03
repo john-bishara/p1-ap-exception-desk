@@ -76,10 +76,11 @@ errors on valid samples; it is not KoSIT certification.
 - Single-user local tool with no login. Put it behind your SSO before shared use.
 - No email sending, DATEV upload, payments or GoBD archive.
 
+Built with Claude Code under my direction: I set the requirements and reviewed the spec, tests and results.
+
 ## Work with me
 
-Pilot for one company's inbound invoices: €450 fixed, 5 working days, running on your own machine.
-Contact: [LinkedIn](https://www.linkedin.com/in/john-bishara-00243a284/)
+Questions or a pilot idea? Contact: [LinkedIn](https://www.linkedin.com/in/john-bishara-00243a284/)
 
 **More detail:** [architecture](ARCHITECTURE.md) · [evaluation](docs/EVAL.md) · [security](docs/SECURITY.md) ·
 [compliance](docs/COMPLIANCE.md) · [screenshots](docs/media/). MIT [license](LICENSE); KoSIT samples in `fixtures/kosit/standard/` are Apache-2.0.
